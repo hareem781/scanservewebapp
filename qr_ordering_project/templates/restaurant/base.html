@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}{{ restaurant.name }}{% endblock %} | Merchant Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    {% load static %}
+    <style>
+        :root {
+            --primary: {{ restaurant.primary_color|default:"#6366f1" }};
+            --primary-soft: {{ restaurant.primary_color|default:"#6366f1" }}20;
+            --primary-hover: {{ restaurant.primary_color|default:"#4f46e5" }};
+            --sidebar-bg: {{ restaurant.secondary_color|default:"#0f172a" }};
+            --accent: {{ restaurant.accent_color|default:"#FFD93D" }};
+            --bg-body: #f8fafc;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --border-color: #e2e8f0;
+            --sidebar-width: 280px;
+            --header-height: 85px;
+            --card-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.05), 0 4px 6px -2px rgba(0, 0, 0, 0.02);
+            --glass-bg: rgba(255, 255, 255, 0.85);
+            --glass-border: rgba(255, 255, 255, 0.3);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            font-family: 'Plus Jakarta Sans', sans-serif; 
+            background-color: var(--bg-body); 
+            color: var(--text-main); 
+            line-height: 1.6;
+            display: flex; 
+            height: 100vh; 
+            overflow: hidden; 
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: var(--sidebar-width);
+            background-color: var(--sidebar-bg);
+            color: #fff;
+            display: flex;
+            flex-direction: column;
+            z-index: 1000;
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 4px 0 24px rgba(0, 0, 0, 0.1);
+        }
+
+        .sidebar-header {
+            padding: 40px 30px;
+            font-size: 1.4rem;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            letter-spacing: -0.5px;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .brand-logo {
+            width: 42px;
+            height: 42px;
+            background: var(--primary);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            box-shadow: 0 8px 16px var(--primary-soft);
+            font-size: 1.2rem;
+        }
+
+        .sidebar-nav {
+            flex: 1;
+            padding: 20px;
+        }
+
+        .nav-section-title {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: rgba(255,255,255,0.3);
+            margin: 25px 15px 10px;
+            font-weight: 800;
+        }
+
+        .nav-link {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 14px 18px;
+            color: rgba(255,255,255,0.6);
+            text-decoration: none;
+            border-radius: 14px;
+            margin-bottom: 6px;
+            font-weight: 600;
+            transition: all 0.2s ease;
+        }
+
+        .nav-link:hover {
+            color: #fff;
+            background-color: rgba(255, 255, 255, 0.05);
+            transform: translateX(4px);
+        }
+
+        .nav-link.active {
+            background-color: var(--primary);
+            color: #fff;
+            box-shadow: 0 10px 20px var(--primary-soft);
+        }
+
+        .nav-link i { width: 24px; text-align: center; font-size: 1.1rem; }
+
+        .sidebar-footer {
+            padding: 30px 20px;
+            border-top: 1px solid rgba(255,255,255,0.05);
+        }
+
+        /* Main Wrapper */
+        .main-wrapper {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .topbar {
+            height: var(--header-height);
+            background: var(--glass-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 45px;
+            border-bottom: 1px solid var(--border-color);
+            z-index: 900;
+        }
+
+        .breadcrumb { font-size: 0.9rem; font-weight: 600; color: var(--text-muted); }
+        .breadcrumb span { color: var(--text-main); font-weight: 700; }
+
+        .topbar-right { display: flex; align-items: center; gap: 20px; }
+        
+        .user-block { 
+            display: flex; 
+            align-items: center; 
+            gap: 14px; 
+            padding: 8px 16px;
+            background: #fff;
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .user-block:hover { border-color: var(--primary); transform: translateY(-2px); }
+        .user-avatar { 
+            width: 36px; 
+            height: 36px; 
+            border-radius: 10px; 
+            background: var(--primary-soft); 
+            color: var(--primary); 
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+            font-size: 1.1rem;
+        }
+
+        .content-area {
+            flex: 1;
+            padding: 40px 45px;
+            overflow-y: auto;
+            scroll-behavior: smooth;
+        }
+
+        /* Generic Components */
+        .card {
+            background: #fff;
+            border-radius: 24px;
+            padding: 30px;
+            box-shadow: var(--card-shadow);
+            border: 1px solid var(--border-color);
+            margin-bottom: 30px;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .card:hover { transform: translateY(-4px); box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1); }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            padding: 14px 28px;
+            border-radius: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            border: none;
+            text-decoration: none;
+            font-size: 0.95rem;
+        }
+        .btn-primary { 
+            background: var(--primary); 
+            color: #fff; 
+            box-shadow: 0 8px 16px var(--primary-soft);
+        }
+        .btn-primary:hover { opacity: 0.9; transform: translateY(-2px); box-shadow: 0 12px 20px var(--primary-soft); }
+
+        .btn-outline { background: #fff; border: 1.5px solid var(--border-color); color: var(--text-main); }
+        .btn-outline:hover { background: var(--bg-body); border-color: var(--text-muted); }
+
+        .btn-danger { background: #fef2f2; color: #ef4444; border: 1.5px solid #fee2e2; }
+        .btn-danger:hover { background: #fee2e2; }
+
+        .badge {
+            padding: 6px 14px;
+            border-radius: 10px;
+            font-size: 0.75rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        /* Generic Table Styling */
+        .table-responsive { overflow-x: auto; }
+        table { width: 100%; border-collapse: separate; border-spacing: 0; }
+        th { 
+            text-align: left; 
+            padding: 18px 20px; 
+            background: #f8fafc; 
+            color: var(--text-muted); 
+            font-size: 0.75rem; 
+            font-weight: 800; 
+            text-transform: uppercase; 
+            letter-spacing: 1px;
+            border-bottom: 2px solid var(--border-color);
+        }
+        td { 
+            padding: 20px; 
+            border-bottom: 1px solid var(--border-color); 
+            vertical-align: middle; 
+            font-size: 0.95rem; 
+            font-weight: 600;
+        }
+        tr:hover td { background-color: #f8fafc; }
+        tr:last-child td { border-bottom: none; }
+
+        /* Toasts */
+        #toast-container { position: fixed; bottom: 30px; right: 30px; z-index: 9999; display: flex; flex-direction: column; gap: 12px;}
+        .toast { 
+            background: #fff; 
+            border-left: 6px solid var(--primary); 
+            padding: 22px 28px; 
+            border-radius: 18px; 
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1); 
+            animation: slideIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; 
+            font-weight: 700;
+            color: var(--text-main);
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            min-width: 350px;
+        }
+        @keyframes slideIn { from { transform: translateX(120%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+        /* Animations */
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-up { animation: fadeInUp 0.5s ease forwards; }
+
+        /* Mobile Adjustments */
+        .mobile-toggle { display: none; font-size: 1.5rem; color: var(--text-main); cursor: pointer; }
+
+        @media (max-width: 1024px) {
+            .sidebar { position: fixed; height: 100vh; transform: translateX(-100%); }
+            .sidebar.active { transform: translateX(0); }
+            .topbar { padding: 0 20px; }
+            .content-area { padding: 25px; }
+            .mobile-toggle { display: block; }
+        }
+
+        {% block extra_css %}{% endblock %}
+    </style>
+</head>
+<body>
+
+<div class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+        <div class="brand-logo">
+            <i class="fas fa-utensils"></i>
+        </div>
+        <span style="letter-spacing: -1px;">{{ restaurant.name }}</span>
+    </div>
+    
+    <div class="sidebar-nav">
+        <div class="nav-section-title">Operations</div>
+        <a href="{% url 'restaurant:dashboard' %}" class="nav-link {% if active_nav == 'dashboard' %}active{% endif %}">
+            <i class="fas fa-bolt"></i> Live Orders
+        </a>
+        <a href="{% url 'restaurant:menu_list' %}" class="nav-link {% if active_nav == 'menu' %}active{% endif %}">
+            <i class="fas fa-list-ul"></i> Menu Settings
+        </a>
+        <a href="{% url 'restaurant:table_list' %}" class="nav-link {% if active_nav == 'tables' %}active{% endif %}">
+            <i class="fas fa-qrcode"></i> Tables & QR
+        </a>
+
+        <div class="nav-section-title">Analytics & History</div>
+        <a href="{% url 'restaurant:order_history' %}" class="nav-link {% if active_nav == 'history' %}active{% endif %}">
+            <i class="fas fa-clock-rotate-left"></i> Transaction Log
+        </a>
+        <a href="{% url 'restaurant:notifications' %}" class="nav-link {% if active_nav == 'notifications' %}active{% endif %}">
+            <i class="fas fa-circle-nodes"></i> Notification
+        </a>
+    </div>
+
+    <div class="sidebar-footer">
+        <form action="{% url 'restaurant:logout' %}" method="POST" style="margin: 0;">
+            {% csrf_token %}
+            <button type="submit" class="nav-link" style="color: #f87171; background: rgba(248, 113, 113, 0.05); width: 100%; border: none; cursor: pointer; text-align: left; font-family: inherit;">
+                <i class="fas fa-power-off"></i> Terminal Logout
+            </button>
+        </form>
+    </div>
+</div>
+
+<div class="main-wrapper">
+    <header class="topbar">
+        <div class="topbar-left">
+            <div class="mobile-toggle" onclick="toggleSidebar()">
+                <i class="fas fa-bars-staggered"></i>
+            </div>
+            <div class="breadcrumb">
+                Merchant / <span>{% block page_header %}{{ active_nav|title }}{% endblock %}</span>
+            </div>
+        </div>
+        
+        <div class="topbar-right">
+            <div class="user-block">
+                <div class="user-avatar"><i class="fas fa-user-tie"></i></div>
+                <span style="font-weight: 700; font-size: 0.9rem;">{{ request.user.username }}</span>
+            </div>
+        </div>
+    </header>
+    
+    <main class="content-area">
+        {% if messages %}
+            <div class="message-container animate-up" style="margin-bottom: 30px;">
+                {% for message in messages %}
+                    <div class="card" style="padding: 16px 24px; border-left: 6px solid {% if message.tags == 'success' %}#10b981{% else %}#ef4444{% endif %}; margin-bottom: 15px; border-radius: 18px;">
+                        <div style="display: flex; align-items: center; gap: 15px;">
+                            <i class="fas {% if message.tags == 'success' %}fa-circle-check{% else %}fa-circle-exclamation{% endif %}" style="font-size: 1.2rem; color: {% if message.tags == 'success' %}#10b981{% else %}#ef4444{% endif %};"></i>
+                            <span style="font-weight: 700;">{{ message }}</span>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+        
+        {% block content %}{% endblock %}
+    </main>
+</div>
+
+<div id="toast-container"></div>
+
+{{ restaurant.id|json_script:"restaurant-id" }}
+<script>
+    function toggleSidebar() {
+        document.getElementById('sidebar').classList.toggle('active');
+    }
+
+    const restaurantId = JSON.parse(document.getElementById('restaurant-id').textContent);
+    const wsScheme = window.location.protocol === "https:" ? "wss" : "ws";
+    const wsUrl = wsScheme + '://' + window.location.host + '/ws/restaurant/' + restaurantId + '/';
+    
+    {% block scripts %}
+    const chatSocket = new WebSocket(wsUrl);
+    chatSocket.onmessage = function(e) {
+        const data = JSON.parse(e.data);
+        if (data.type === 'new_order') {
+            showToast(`<i class="fas fa-fire-flame-curved" style="color: #f97316;"></i> New Order Incoming! #${data.message.id} (Table ${data.message.table_number})`);
+            if (typeof onNewOrder === 'function') onNewOrder(data.message);
+        } else if (data.type === 'waiter_request') {
+            showToast(`<i class="fas fa-concierge-bell" style="color: var(--primary);"></i> Assistance Requested at Table ${data.message.table_number}!`);
+            if (typeof onWaiterRequest === 'function') onWaiterRequest(data.message);
+        }
+    };
+    {% endblock %}
+
+    function showToast(message) {
+        const container = document.getElementById('toast-container');
+        const toast = document.createElement('div');
+        toast.className = 'toast';
+        toast.innerHTML = message;
+        container.appendChild(toast);
+        setTimeout(() => {
+            toast.style.opacity = '0';
+            toast.style.transform = 'translateY(20px) scale(0.95)';
+            toast.style.transition = '0.4s cubic-bezier(0.4, 0, 0.2, 1)';
+            setTimeout(() => toast.remove(), 400);
+        }, 5000);
+    }
+    
+    // Close sidebar on mobile when clicking outside
+    document.addEventListener('click', function(event) {
+        const sidebar = document.getElementById('sidebar');
+        const toggle = document.querySelector('.mobile-toggle');
+        if (window.innerWidth <= 1024 && 
+            sidebar && !sidebar.contains(event.target) && 
+            toggle && !toggle.contains(event.target) && 
+            sidebar.classList.contains('active')) {
+            sidebar.classList.remove('active');
+        }
+    });
+
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+</script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,75 @@
+{% extends "restaurant/base.html" %}
+
+{% block title %}Notification - {{ restaurant.name }}{% endblock %}
+
+{% block active_nav %}notifications{% endblock %}
+
+{% block page_header %}Merchant Panel / <span>Notification</span>{% endblock %}
+
+{% block extra_css %}
+    .notif-card { background: white; border-radius: 20px; padding: 25px; margin-bottom: 20px; display: flex; align-items: center; gap: 20px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); transition: 0.3s; border-left: 6px solid transparent; border: 1px solid var(--border-color); }
+    .notif-card:hover { transform: translateX(5px); box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); border-color: var(--primary-soft); }
+    .notif-card.order { border-left-color: #3b82f6; }
+    .notif-card.waiter { border-left-color: var(--accent); }
+    
+    .notif-icon-box { width: 56px; height: 56px; border-radius: 16px; display: flex; align-items: center; justify-content: center; font-size: 1.4rem; flex-shrink: 0; }
+    .order .notif-icon-box { background: #eff6ff; color: #3b82f6; }
+    .waiter .notif-icon-box { background: #fefce8; color: #ca8a04; }
+    
+    .notif-body { flex: 1; }
+    .notif-msg { font-weight: 700; color: var(--text-main); font-size: 1.1rem; margin-bottom: 5px; }
+    .notif-meta { display: flex; align-items: center; gap: 15px; color: var(--text-muted); font-size: 0.85rem; }
+    .notif-dot { width: 4px; height: 4px; background: var(--border-color); border-radius: 50%; }
+    
+    .notif-badge { padding: 4px 10px; border-radius: 6px; font-size: 0.7rem; font-weight: 800; text-transform: uppercase; margin-bottom: 8px; display: inline-block;}
+    .badge-order { background: #dbeafe; color: #1e40af; }
+    .badge-waiter { background: #fef9c3; color: #854d0e; }
+{% endblock %}
+
+{% block content %}
+    <div class="card" style="background: transparent; border: none; box-shadow: none; padding: 0;">
+        <div class="card-header" style="margin-bottom: 30px;">
+            <div>
+                <h2 style="font-weight: 800; font-size: 1.8rem; letter-spacing: -1px;">Live Notifications</h2>
+                <p style="color: var(--text-muted); font-weight: 500;">Real-time stream of all restaurant events</p>
+            </div>
+            <button class="btn btn-outline" onclick="location.reload()"><i class="fas fa-sync-alt"></i> Refresh Feed</button>
+        </div>
+
+        <div id="notifications-list">
+            {% for n in notifications %}
+            <div class="notif-card {{ n.type }}">
+                <div class="notif-icon-box">
+                    <i class="fas {% if n.type == 'order' %}fa-shopping-cart{% else %}fa-concierge-bell{% endif %}"></i>
+                </div>
+                <div class="notif-body">
+                    <span class="notif-badge badge-{{ n.type }}">{% if n.type == 'order' %}New Order{% else %}Service Call{% endif %}</span>
+                    <div class="notif-msg">{{ n.message }}</div>
+                    <div class="notif-meta">
+                        <span><i class="far fa-clock"></i> {{ n.created_at|timesince }} ago</span>
+                        <div class="notif-dot"></div>
+                        <span>{{ n.created_at|date:"h:i A" }}</span>
+                    </div>
+                </div>
+            </div>
+            {% empty %}
+            <div class="card" style="text-align: center; padding: 100px 40px;">
+                <div style="width: 80px; height: 80px; background: var(--bg-body); color: var(--text-muted); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 2.5rem; margin: 0 auto 25px;">
+                    <i class="fas fa-bell-slash"></i>
+                </div>
+                <h2 style="font-weight: 800; color: var(--text-main);">No activity yet</h2>
+                <p style="color: var(--text-muted); max-width: 400px; margin: 0 auto;">When customers place orders or call for service, they will appear here in real-time.</p>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Polling logic is handled in base.html for the persistent sidebar,
+    // we can add page-specific logic here if we want to auto-refresh the main list.
+    
+    // For now, let's just ensure the active nav is correct.
+</script>
+{% endblock %}

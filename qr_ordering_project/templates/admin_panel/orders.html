@@ -1,0 +1,122 @@
+{% extends 'admin_panel/base.html' %}
+
+{% block title %}Order Management{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title">Orders Dashboard</h1>
+</div>
+
+<div class="card" style="margin-bottom: 20px;">
+    <form method="GET" style="display:flex; gap:15px; flex-wrap:wrap; align-items:flex-end;">
+        <div style="flex:1; min-width: 250px;">
+            <label style="display:block; margin-bottom:8px; font-weight:700; color:var(--text-muted); font-size:0.85rem; text-transform:uppercase;">Filter by Restaurant</label>
+            <select name="restaurant" style="width:100%; padding:10px 15px; border-radius:10px; border:1px solid var(--border-color); font-weight:600; color:var(--text-main);">
+                <option value="">All Restaurants</option>
+                {% for r in restaurants %}
+                    <option value="{{ r.id }}" {% if rest_filter == r.id|stringformat:"i" %}selected{% endif %}>{{ r.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div style="flex:1; min-width: 200px;">
+            <label style="display:block; margin-bottom:8px; font-weight:700; color:var(--text-muted); font-size:0.85rem; text-transform:uppercase;">Order Status</label>
+            <select name="status" style="width:100%; padding:10px 15px; border-radius:10px; border:1px solid var(--border-color); font-weight:600; color:var(--text-main);">
+                <option value="">Any Status</option>
+                <option value="Pending" {% if status_filter == 'Pending' %}selected{% endif %}>Pending</option>
+                <option value="Preparing" {% if status_filter == 'Preparing' %}selected{% endif %}>Preparing</option>
+                <option value="Completed" {% if status_filter == 'Completed' %}selected{% endif %}>Completed</option>
+            </select>
+        </div>
+        <div>
+            <button type="submit" class="btn btn-primary"><i class="fas fa-filter"></i> Apply Filters</button>
+            <a href="{% url 'admin_panel:order_list' %}" class="btn btn-outline" title="Reset Filters"><i class="fas fa-undo"></i> Reset</a>
+        </div>
+    </form>
+</div>
+
+<div class="card">
+    <div style="overflow-x: auto;">
+        <table style="width: 100%;">
+            <thead>
+                <tr>
+                    <th>Order ID</th>
+                    <th>Timestamp</th>
+                    <th>Restaurant</th>
+                    <th>Table</th>
+                    <th>Payment</th>
+                    <th>Status</th>
+                    <th>Total</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for order in orders %}
+                <tr>
+                    <td><strong>#{{ order.id }}</strong></td>
+                    <td style="color: var(--text-muted); font-size: 0.85rem;">{{ order.created_at|date:"M d, Y H:i" }}</td>
+                    <td><div style="font-weight: 800;">{{ order.restaurant.name }}</div></td>
+                    <td>Table {{ order.table.number }}</td>
+                    <td>
+                        <span class="badge" style="background: {% if order.is_paid %}#dcfce7; color: #166534;{% else %}#fee2e2; color: #991b1b;{% endif %};">
+                            {% if order.is_paid %}PAID{% else %}UNPAID{% endif %}
+                        </span>
+                    </td>
+                    <td>
+                        <span class="badge" style="background: {% if order.status == 'Completed' %}#d1fae5; color: #065f46;{% elif order.status == 'Preparing' %}#dcfce7; color: #166534;{% else %}#fef3c7; color: #92400e;{% endif %};">
+                            {{ order.status }}
+                        </span>
+                    </td>
+                    <td style="font-weight: 800; color: #10b981;">${{ order.total_price }}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="7" style="text-align:center; padding: 40px; color: var(--text-muted); font-weight: 600;">No orders found with current filters.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const wsUrl = (window.location.protocol === "https:" ? "wss" : "ws") + '://' + window.location.host + '/ws/admin/';
+    const adminSocket = new WebSocket(wsUrl);
+
+    adminSocket.onmessage = function(e) {
+        const data = JSON.parse(e.data);
+        if (data.type === 'new_order') {
+            prependOrder(data.message);
+        }
+    };
+
+    function prependOrder(order) {
+        const tbody = document.querySelector('table tbody');
+        const noOrdersMsg = tbody.querySelector('td[colspan="7"]');
+        if (noOrdersMsg) noOrdersMsg.parentElement.remove();
+
+        const tr = document.createElement('tr');
+        tr.style.backgroundColor = 'rgba(16, 185, 129, 0.05)';
+        tr.style.transition = 'background 2s';
+        
+        const payBadge = order.is_paid ? 
+            '<span class="badge" style="background:#dcfce7; color:#166534;">PAID</span>' : 
+            '<span class="badge" style="background:#fee2e2; color:#991b1b;">UNPAID</span>';
+        
+        tr.innerHTML = `
+            <td><strong>#${order.id}</strong></td>
+            <td style="color:var(--text-muted); font-size:0.85rem;">Just now</td>
+            <td><div style="font-weight:800;">${order.restaurant_name}</div></td>
+            <td>Table ${order.table_number}</td>
+            <td>${payBadge}</td>
+            <td>
+                <span class="badge" style="background:#fef3c7; color:#92400e;">
+                    ${order.status}
+                </span>
+            </td>
+            <td style="font-weight:800; color:#10b981;">$${order.total_price}</td>
+        `;
+        tbody.insertBefore(tr, tbody.firstChild);
+        
+        setTimeout(() => { tr.style.backgroundColor = 'transparent'; }, 5000);
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,544 @@
+{% extends "restaurant/base.html" %}
+
+{% block title %}Live Dashboard - {{ restaurant.name }}{% endblock %}
+
+{% block active_nav %}dashboard{% endblock %}
+
+{% block page_header %}Merchant Panel / <span>Live Monitoring</span>{% endblock %}
+
+{% block extra_css %}
+<style>
+    .kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        gap: 25px;
+        margin-bottom: 40px;
+    }
+    
+    .kpi-card {
+        background: #fff;
+        padding: 25px;
+        border-radius: 22px;
+        box-shadow: var(--card-shadow);
+        border: 1px solid var(--border-color);
+        display: flex;
+        align-items: center;
+        gap: 20px;
+        transition: 0.3s;
+    }
+    .kpi-card:hover { transform: translateY(-5px); }
+    
+    .kpi-icon-box {
+        width: 55px;
+        height: 55px;
+        border-radius: 16px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.4rem;
+    }
+    
+    .kpi-content h4 {
+        font-size: 0.8rem;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        color: var(--text-muted);
+        margin-bottom: 4px;
+        font-weight: 800;
+    }
+    
+    .kpi-content p {
+        font-size: 1.75rem;
+        font-weight: 800;
+        color: var(--text-main);
+        letter-spacing: -1px;
+    }
+
+    .dashboard-grid { 
+        display: grid; 
+        grid-template-columns: 7fr 3fr; 
+        gap: 30px; 
+    }
+    
+    .sidebar-widget {
+        background: #fff;
+        padding: 20px;
+        border-radius: 20px;
+        border: 1px solid var(--border-color);
+        box-shadow: var(--card-shadow);
+        margin-bottom: 25px;
+        transition: 0.3s;
+    }
+    .sidebar-widget:hover { transform: translateY(-3px); }
+    
+    .mini-stat {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        padding: 15px;
+        background: #f8fafc;
+        border-radius: 16px;
+        margin-bottom: 12px;
+    }
+    
+    .mini-stat-icon {
+        width: 40px;
+        height: 40px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.1rem;
+    }
+
+    .order-card-list {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+        gap: 20px;
+        margin-top: 20px;
+    }
+    
+    .order-history-card {
+        background: #fff;
+        border-radius: 24px;
+        border: 1px solid var(--border-color);
+        box-shadow: var(--card-shadow);
+        overflow: hidden;
+        margin-top: 40px;
+    }
+
+    /* ... omitted existing order-card styles if they are the same ... */
+    
+    .status-badge {
+        padding: 4px 10px;
+        border-radius: 8px;
+        font-size: 0.7rem;
+        font-weight: 800;
+        text-transform: uppercase;
+    }
+    .status-Pending { background: #fef3c7; color: #92400e; }
+    .status-Preparing { background: #dcfce7; color: #166534; }
+    .status-Completed { background: #ecfdf5; color: #10b981; }
+    
+    .service-request-item {
+        background: #f8fafc;
+        padding: 20px;
+        border-radius: 20px;
+        border-left: 6px solid var(--accent);
+        margin-bottom: 15px;
+        transition: 0.2s;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+    .service-request-item:hover { transform: translateX(5px); background: #fff; box-shadow: var(--card-shadow); }
+    
+    @keyframes pulse-ring {
+        0% { transform: scale(0.8); opacity: 0.5; }
+        100% { transform: scale(1.1); opacity: 0; }
+    }
+    .live-indicator {
+        width: 10px;
+        height: 10px;
+        background: #10b981;
+        border-radius: 50%;
+        position: relative;
+    }
+    .live-indicator::after {
+        content: '';
+        position: absolute;
+        top: -5px; left: -5px; right: -5px; bottom: -5px;
+        border: 2px solid #10b981;
+        border-radius: 50%;
+        animation: pulse-ring 2s infinite;
+    }
+
+    @media (max-width: 1300px) {
+        .dashboard-grid { grid-template-columns: 1fr; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="dashboard-grid">
+    <div class="left-col">
+        <!-- Section 1: Active Kitchen Queue -->
+        <section class="animate-up" style="margin-bottom: 50px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px;">
+                <div style="display: flex; align-items: center; gap: 15px;">
+                    <div class="live-indicator"></div>
+                    <h2 style="font-weight: 800; letter-spacing: -0.5px; font-size: 1.6rem;">Kitchen Queue</h2>
+                </div>
+                <div class="badge badge-primary" style="background: var(--primary); color: white; padding: 8px 16px;">{{ active_orders.count }} Live Orders</div>
+            </div>
+            
+            <div id="orders-container" class="order-card-list">
+                {% for order in active_orders %}
+                <div class="order-card animate-up" id="order-card-{{ order.id }}">
+                    <div class="order-card-header">
+                        <div>
+                            <span style="font-weight: 800; font-size: 1.1rem; color: var(--text-main);">Table {{ order.table.number }}</span>
+                            <div style="font-size: 0.75rem; font-weight: 700; color: var(--text-muted);">{{ order.created_at|date:"H:i" }} • #{{ order.id }}</div>
+                        </div>
+                        <span class="status-badge status-{{ order.status }}">{{ order.status }}</span>
+                    </div>
+                    <div class="order-card-body">
+                        <ul class="item-list">
+                            {% for item in order.items.all %}
+                            <li>
+                                <span><span style="color: var(--primary); margin-right: 5px;">{{ item.quantity }}x</span> {{ item.item.name }}</span>
+                                <span style="color: var(--text-muted); font-size: 0.8rem;">${{ item.item.price }}</span>
+                            </li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                    <div class="order-card-footer">
+                        <div style="font-weight: 800; font-size: 1.1rem; color: var(--text-main);">${{ order.total_price }}</div>
+                        <div style="display: flex; gap: 10px;">
+                            {% if order.status == 'Pending' %}
+                            <button class="btn btn-primary btn-sm btn-update-status" style="padding: 8px 16px; font-size: 0.8rem;" data-order-id="{{ order.id }}" data-status="Preparing">
+                                Start Prep
+                            </button>
+                            {% else %}
+                            <button class="btn btn-outline btn-sm btn-update-status" style="padding: 8px 16px; font-size: 0.8rem; border-color: #10b981; color: #10b981;" data-order-id="{{ order.id }}" data-status="Completed">
+                                Ready
+                            </button>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                {% empty %}
+                <div id="no-orders" style="grid-column: 1/-1; text-align: center; padding: 100px 0; background: #fff; border-radius: 30px; border: 2px dashed var(--border-color);">
+                    <i class="fas fa-utensils fa-4x" style="color: var(--border-color); margin-bottom: 20px;"></i>
+                    <h3 style="color: var(--text-muted); font-weight: 800;">Kitchen is clear!</h3>
+                    <p style="color: var(--text-muted); font-weight: 600;">New orders will appear here in real-time.</p>
+                </div>
+                {% endfor %}
+            </div>
+        </section>
+
+        <!-- Section 2: Service Requests -->
+        <section class="animate-up" style="margin-bottom: 50px; animation-delay: 0.1s;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px;">
+                <h2 style="font-weight: 800; letter-spacing: -0.5px; font-size: 1.6rem;"><i class="fas fa-concierge-bell" style="color: var(--accent); margin-right: 12px;"></i>Floor Support</h2>
+                <span class="badge" style="background: var(--accent); color: var(--text-main);">{{ active_requests.count }} Active Calls</span>
+            </div>
+            <div id="waiter-calls-list" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px;">
+                {% for req in active_requests %}
+                <div class="service-request-item" id="waiter-call-{{ req.id }}" style="margin-bottom: 0;">
+                    <div>
+                        <div style="font-weight: 800; font-size: 1.05rem;">Table {{ req.table.number }}</div>
+                        <div style="font-size: 0.75rem; color: var(--text-muted); font-weight: 700;">Requested at {{ req.timestamp|date:"H:i:s" }}</div>
+                    </div>
+                    <button class="btn btn-primary btn-sm btn-resolve-call" style="background: var(--text-main); border-radius: 12px; padding: 8px 18px; font-size: 0.75rem;" data-call-id="{{ req.id }}">Attend</button>
+                </div>
+                {% empty %}
+                <div id="no-calls" style="grid-column: 1/-1; text-align:center; color:var(--text-muted); padding: 60px 0; background: #fff; border-radius:24px; border: 2px dashed var(--border-color);">
+                    <i class="fas fa-circle-check fa-3x" style="margin-bottom:15px; opacity: 0.3;"></i><br>
+                    <span style="font-weight: 700;">No active assistance requests</span>
+                </div>
+                {% endfor %}
+            </div>
+        </section>
+
+        <!-- Section 3: Recent Completed -->
+        <section class="order-history-card animate-up" style="animation-delay: 0.2s;">
+            <div style="padding: 30px; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center;">
+                <h2 style="font-weight: 800; letter-spacing: -0.5px; font-size: 1.4rem;">Recent Completed</h2>
+                <a href="{% url 'restaurant:order_history' %}" class="btn btn-outline btn-sm" style="padding: 8px 16px; border-radius: 12px; font-size: 0.8rem;">
+                    Full History <i class="fas fa-arrow-right" style="margin-left: 8px; font-size: 0.7rem;"></i>
+                </a>
+            </div>
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Order ID</th>
+                            <th>Table</th>
+                            <th>Total Amount</th>
+                            <th>Status</th>
+                            <th>Time</th>
+                        </tr>
+                    </thead>
+                    <tbody id="mini-history-body">
+                        {% for order in history_orders|slice:":8" %}
+                        <tr>
+                            <td><span style="color: var(--primary); font-family: monospace; font-size: 1rem;">#{{ order.id }}</span></td>
+                            <td><span class="badge" style="background: #f1f5f9; color: var(--text-main);">Table {{ order.table.number }}</span></td>
+                            <td style="font-weight: 800;">${{ order.total_price }}</td>
+                            <td><span class="status-badge status-Completed">Completed</span></td>
+                            <td style="color: var(--text-muted); font-size: 0.85rem;">{{ order.updated_at|date:"H:i" }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+
+    <aside class="right-col">
+        <!-- Quick Stats Widget -->
+        <div class="sidebar-widget animate-up" style="animation-delay: 0.3s;">
+            <h3 style="font-weight: 800; font-size: 1.1rem; margin-bottom: 20px; letter-spacing: -0.5px;">Today's Statistics</h3>
+            
+            <div class="mini-stat">
+                <div class="mini-stat-icon" style="background: var(--primary-soft); color: var(--primary);">
+                    <i class="fas fa-dollar-sign"></i>
+                </div>
+                <div>
+                    <div style="font-size: 0.7rem; text-transform: uppercase; font-weight: 800; color: var(--text-muted);">Revenue</div>
+                    <div id="stat-revenue" style="font-size: 1.25rem; font-weight: 800;">${{ today_revenue }}</div>
+                </div>
+            </div>
+
+            <div class="mini-stat">
+                <div class="mini-stat-icon" style="background: rgba(16, 185, 129, 0.1); color: #10b981;">
+                    <i class="fas fa-check-circle"></i>
+                </div>
+                <div>
+                    <div style="font-size: 0.7rem; text-transform: uppercase; font-weight: 800; color: var(--text-muted);">Cleared</div>
+                    <div id="stat-count" style="font-size: 1.25rem; font-weight: 800;">{{ today_count }}</div>
+                </div>
+            </div>
+
+            <div class="mini-stat">
+                <div class="mini-stat-icon" style="background: rgba(249, 115, 22, 0.1); color: #f97316;">
+                    <i class="fas fa-clock"></i>
+                </div>
+                <div>
+                    <div style="font-size: 0.7rem; text-transform: uppercase; font-weight: 800; color: var(--text-muted);">In Queue</div>
+                    <div id="stat-pending" style="font-size: 1.25rem; font-weight: 800;">{{ active_orders.count }}</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Notifications Widget -->
+        <div class="sidebar-widget animate-up" style="animation-delay: 0.4s;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                <h3 style="font-weight: 800; font-size: 1.1rem; letter-spacing: -0.5px;">Live Notifications</h3>
+                <div class="live-indicator" style="width: 8px; height: 8px;"></div>
+            </div>
+            
+            <div id="activity-feed" style="display: flex; flex-direction: column; gap: 12px;">
+                <div id="no-notifications" style="text-align: center; padding: 30px 0; color: var(--text-muted); font-size: 0.85rem; font-weight: 600;">
+                    Monitoring live updates...
+                </div>
+            </div>
+        </div>
+    </aside>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Audio context for sound effects
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    function playNotification() {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(880, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.5);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.5);
+    }
+
+    function addNotification(html) {
+        const feed = document.getElementById('activity-feed');
+        const noNotif = document.getElementById('no-notifications');
+        if (noNotif) noNotif.remove();
+        
+        const div = document.createElement('div');
+        div.className = 'animate-up';
+        div.style.padding = '12px';
+        div.style.background = '#f8fafc';
+        div.style.borderRadius = '12px';
+        div.style.fontSize = '0.85rem';
+        div.style.fontWeight = '600';
+        div.style.borderLeft = '4px solid var(--primary)';
+        div.innerHTML = html;
+        
+        feed.insertBefore(div, feed.firstChild);
+        if (feed.children.length > 5) feed.lastChild.remove();
+    }
+
+    function onNewOrder(order) {
+        playNotification();
+        addNotification(`<i class="fas fa-plus-circle" style="color: var(--primary); margin-right: 8px;"></i> New Order <b>#${order.id}</b> from <b>Table ${order.table_number}</b>`);
+        
+        // Update Stats
+        const pendingEl = document.getElementById('stat-pending');
+        pendingEl.innerText = parseInt(pendingEl.innerText) + 1;
+        
+        const noOrdersMsg = document.getElementById('no-orders');
+        if (noOrdersMsg) noOrdersMsg.remove();
+
+        const container = document.getElementById('orders-container');
+        const card = document.createElement('div');
+        card.id = `order-card-${order.id}`;
+        card.className = 'order-card animate-up';
+        card.style.borderLeft = '6px solid var(--primary)';
+        
+        let itemsHtml = '<ul class="item-list">';
+        order.items.forEach(it => {
+            itemsHtml += `<li><span><span style="color: var(--primary); margin-right: 5px;">${it.quantity}x</span> ${it.item_name}</span></li>`;
+        });
+        itemsHtml += '</ul>';
+
+        card.innerHTML = `
+            <div class="order-card-header">
+                <div>
+                    <span style="font-weight: 800; font-size: 1.1rem; color: var(--text-main);">Table ${order.table_number}</span>
+                    <div style="font-size: 0.75rem; font-weight: 700; color: var(--text-muted);">Just now • #${order.id}</div>
+                </div>
+                <span class="status-badge status-${order.status}">${order.status}</span>
+            </div>
+            <div class="order-card-body">${itemsHtml}</div>
+            <div class="order-card-footer">
+                <div style="font-weight: 800; font-size: 1.1rem; color: var(--text-main);">$${order.total_price}</div>
+                <div>
+                    <button class="btn btn-primary btn-sm btn-update-status" style="padding: 8px 16px; font-size: 0.8rem;" data-order-id="${order.id}" data-status="Preparing">
+                        Start Prep
+                    </button>
+                </div>
+            </div>
+        `;
+        container.insertBefore(card, container.firstChild);
+    }
+
+    function onWaiterRequest(call) {
+        playNotification();
+        addNotification(`<i class="fas fa-hand-paper" style="color: var(--accent); margin-right: 8px;"></i> Table <b>${call.table_number}</b> requested assistance`);
+        
+        const list = document.getElementById('waiter-calls-list');
+        const noCalls = document.getElementById('no-calls');
+        if (noCalls) noCalls.remove();
+
+        const div = document.createElement('div');
+        div.id = `waiter-call-${call.id}`;
+        div.className = "service-request-item animate-up";
+        div.innerHTML = `
+            <div>
+                <div style="font-weight: 800; font-size: 1.05rem;">Table ${call.table_number}</div>
+                <div style="font-size: 0.75rem; color: var(--text-muted); font-weight: 700;">Requested at ${call.time}</div>
+            </div>
+            <button class="btn btn-primary btn-sm btn-resolve-call" style="background: var(--text-main); border-radius: 12px; padding: 8px 18px; font-size: 0.75rem;" data-call-id="${call.id}">Attend</button>
+        `;
+        list.insertBefore(div, list.firstChild);
+    }
+
+    // Global listeners for actions
+    document.addEventListener('click', async function(e) {
+        // Update Order Status
+        if (e.target.classList.contains('btn-update-status')) {
+            const btn = e.target;
+            const orderId = btn.getAttribute('data-order-id');
+            const status = btn.getAttribute('data-status');
+            
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+
+            const resp = await fetch(`/api/order/${orderId}/status/`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCookie('csrftoken') },
+                body: JSON.stringify({ status: status })
+            });
+            
+            if (resp.ok) {
+                const card = document.getElementById(`order-card-${orderId}`);
+                if (status === 'Completed') {
+                    // Get data before removing
+                    const tableNum = card.querySelector('.order-card-header span').innerText.replace('Table ', '');
+                    const totalPrice = card.querySelector('.order-card-footer div:first-child').innerText;
+                    
+                    card.style.opacity = '0';
+                    card.style.transform = 'scale(0.9)';
+                    setTimeout(() => {
+                        card.remove();
+                        // Update stats
+                        const pendingEl = document.getElementById('stat-pending');
+                        pendingEl.innerText = Math.max(0, parseInt(pendingEl.innerText) - 1);
+                        const countEl = document.getElementById('stat-count');
+                        countEl.innerText = parseInt(countEl.innerText) + 1;
+                        
+                        // Add to mini history
+                        const historyBody = document.getElementById('mini-history-body');
+                        const now = new Date();
+                        const timeStr = now.getHours().toString().padStart(2, '0') + ':' + now.getMinutes().toString().padStart(2, '0');
+                        
+                        const newRow = document.createElement('tr');
+                        newRow.className = 'animate-up';
+                        newRow.innerHTML = `
+                            <td><span style="color: var(--primary); font-family: monospace; font-size: 1rem;">#${orderId}</span></td>
+                            <td><span class="badge" style="background: #f1f5f9; color: var(--text-main);">Table ${tableNum}</span></td>
+                            <td style="font-weight: 800;">${totalPrice}</td>
+                            <td><span class="status-badge status-Completed">Completed</span></td>
+                            <td style="color: var(--text-muted); font-size: 0.85rem;">${timeStr}</td>
+                        `;
+                        historyBody.insertBefore(newRow, historyBody.firstChild);
+                        if (historyBody.children.length > 8) historyBody.lastChild.remove();
+
+                        if (document.getElementById('orders-container').querySelectorAll('.order-card').length === 0) {
+                            document.getElementById('orders-container').innerHTML = `
+                                <div id="no-orders" style="grid-column: 1/-1; text-align: center; padding: 100px 0; background: #fff; border-radius: 30px; border: 2px dashed var(--border-color);">
+                                    <i class="fas fa-utensils fa-4x" style="color: var(--border-color); margin-bottom: 20px;"></i>
+                                    <h3 style="color: var(--text-muted); font-weight: 800;">Kitchen is clear!</h3>
+                                    <p style="color: var(--text-muted); font-weight: 600;">New orders will appear here in real-time.</p>
+                                </div>
+                            `;
+                        }
+                    }, 300);
+                } else {
+                    // Change to "Ready" button
+                    const badge = card.querySelector('.status-badge');
+                    badge.className = `status-badge status-${status}`;
+                    badge.innerText = status;
+                    
+                    const footer = card.querySelector('.order-card-footer div:last-child');
+                    footer.innerHTML = `
+                        <button class="btn btn-outline btn-sm btn-update-status" style="padding: 8px 16px; font-size: 0.8rem; border-color: #10b981; color: #10b981;" data-order-id="${orderId}" data-status="Completed">
+                            Ready
+                        </button>
+                    `;
+                }
+            } else {
+                btn.disabled = false;
+                btn.innerText = status === 'Preparing' ? 'Start Prep' : 'Ready';
+            }
+        }
+        
+        // Resolve Waiter Call
+        if (e.target.classList.contains('btn-resolve-call')) {
+            const btn = e.target;
+            const callId = btn.getAttribute('data-call-id');
+            btn.disabled = true;
+            
+            const resp = await fetch(`/api/waiter-call/${callId}/resolve/`, {
+                method: 'POST',
+                headers: { 'X-CSRFToken': getCookie('csrftoken') }
+            });
+            if (resp.ok) {
+                const item = document.getElementById(`waiter-call-${callId}`);
+                item.style.opacity = '0';
+                item.style.transform = 'translateY(-10px)';
+                setTimeout(() => {
+                    item.remove();
+                    if (document.getElementById('waiter-calls-list').querySelectorAll('.service-request-item').length === 0) {
+                        document.getElementById('waiter-calls-list').innerHTML = `
+                            <div id="no-calls" style="grid-column: 1/-1; text-align:center; color:var(--text-muted); padding: 60px 0; background: #fff; border-radius:24px; border: 2px dashed var(--border-color);">
+                                <i class="fas fa-circle-check fa-3x" style="margin-bottom:15px; opacity: 0.3;"></i><br>
+                                <span style="font-weight: 700;">No active assistance requests</span>
+                            </div>
+                        `;
+                    }
+                }, 300);
+            } else {
+                btn.disabled = false;
+            }
+        }
+    });
+</script>
+{% endblock %}

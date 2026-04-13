@@ -1,0 +1,214 @@
+{% extends "restaurant/base.html" %}
+
+{% block title %}Physical Setup | {{ restaurant.name }}{% endblock %}
+
+{% block active_nav %}tables{% endblock %}
+
+{% block page_header %}Merchant Panel / <span>Zone Management</span>{% endblock %}
+
+{% block extra_css %}
+<style>
+    .table-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+        gap: 30px;
+    }
+    
+    .table-zone-card {
+        background: #fff;
+        border-radius: 24px;
+        border: 1px solid var(--border-color);
+        box-shadow: var(--card-shadow);
+        overflow: hidden;
+        transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        display: flex;
+        flex-direction: column;
+        position: relative;
+    }
+    .table-zone-card:hover { transform: translateY(-8px); box-shadow: 0 25px 35px -12px rgba(0, 0, 0, 0.1); }
+    
+    .zone-status {
+        position: absolute;
+        top: 20px;
+        right: 20px;
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: #10b981;
+        box-shadow: 0 0 0 4px #ecfdf5;
+    }
+    
+    .table-visual {
+        padding: 40px 30px;
+        text-align: center;
+        background: #fdfdfd;
+        border-bottom: 1px solid #f8fafc;
+    }
+    
+    .table-id-badge {
+        font-size: 3.5rem;
+        font-weight: 800;
+        color: var(--text-main);
+        letter-spacing: -2px;
+        line-height: 1;
+        margin-bottom: 5px;
+    }
+    
+    .table-label-tag {
+        font-size: 0.8rem;
+        font-weight: 800;
+        color: var(--text-muted);
+        text-transform: uppercase;
+        letter-spacing: 1px;
+    }
+    
+    .qr-container {
+        width: 160px;
+        height: 160px;
+        margin: 30px auto 0;
+        background: #fff;
+        padding: 12px;
+        border-radius: 20px;
+        box-shadow: 0 10px 20px rgba(0,0,0,0.04);
+        border: 1.5px solid #f1f5f9;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: 0.3s;
+    }
+    .qr-container:hover { transform: scale(1.05); border-color: var(--primary-soft); }
+    .qr-container img { width: 100%; height: 100%; object-fit: contain; border-radius: 10px; }
+    
+    .zone-actions {
+        padding: 24px;
+        background: #fff;
+        display: flex;
+        gap: 12px;
+    }
+
+    /* Modal Styling */
+    .modal-backdrop {
+        position: fixed;
+        top: 0; left: 0; right: 0; bottom: 0;
+        background: rgba(15, 23, 42, 0.4);
+        backdrop-filter: blur(10px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 2000;
+        opacity: 0;
+        pointer-events: none;
+        transition: 0.3s;
+    }
+    .modal-backdrop.active { opacity: 1; pointer-events: auto; }
+    
+    .modal-box {
+        background: #fff;
+        width: 100%;
+        max-width: 450px;
+        border-radius: 30px;
+        padding: 40px;
+        box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.2);
+        transform: scale(0.9);
+        transition: 0.4s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+    }
+    .modal-backdrop.active .modal-box { transform: scale(1); }
+
+    .input-field {
+        width: 100%;
+        padding: 16px;
+        border-radius: 16px;
+        border: 1.5px solid var(--border-color);
+        font-family: inherit;
+        font-size: 1rem;
+        font-weight: 600;
+        transition: 0.2s;
+        margin-bottom: 20px;
+    }
+    .input-field:focus { border-color: var(--primary); box-shadow: 0 0 0 4px var(--primary-soft); outline: none; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 40px;" class="animate-up">
+    <div>
+        <h1 style="font-weight: 800; letter-spacing: -1.5px; margin-bottom: 8px; font-size: 2.2rem;">Tables & QR Codes</h1>
+        <p style="color: var(--text-muted); font-weight: 600;">Manage your physical restaurant layout and deployment.</p>
+    </div>
+    <button class="btn btn-primary" onclick="toggleModal('table-modal')" style="padding: 14px 28px; border-radius: 16px;">
+        <i class="fas fa-plus"></i> Add New Table
+    </button>
+</div>
+
+<div class="table-grid animate-up" style="animation-delay: 0.1s;">
+    {% for table in tables %}
+    <div class="table-zone-card">
+        <div class="zone-status"></div>
+        <div class="table-visual">
+            <div class="table-id-badge">{{ table.number }}</div>
+            <div class="table-label-tag">{{ table.label|default:"Main Dining Area" }}</div>
+            
+            <div class="qr-container">
+                {% if table.qr_code_image %}
+                    <img src="{{ table.qr_code_image.url }}" alt="QR Code">
+                {% else %}
+                    <img src="https://api.qrserver.com/v1/create-qr-code/?size=120x120&data={{ request.scheme }}://{{ request.get_host }}/c/{{ restaurant.id }}/{{ table.number }}/" alt="QR Code">
+                {% endif %}
+            </div>
+        </div>
+        <div class="zone-actions">
+            <a href="{{ request.scheme }}://{{ request.get_host }}/c/{{ restaurant.id }}/{{ table.number }}/" target="_blank" class="btn btn-outline" style="flex: 1; padding: 12px; font-size: 0.85rem; border-radius: 14px;">
+                <i class="fas fa-external-link"></i> Launch
+            </a>
+            <a href="{% url 'restaurant:table_delete' table.pk %}" class="btn btn-danger" style="padding: 12px; border-radius: 14px;" title="Retire Table">
+                <i class="fas fa-trash-alt"></i>
+            </a>
+        </div>
+    </div>
+    {% empty %}
+    <div style="grid-column: 1/-1; text-align: center; padding: 100px 40px; background: #fff; border-radius: 35px; border: 2px dashed var(--border-color);">
+        <div style="width: 100px; height: 100px; background: var(--primary-soft); color: var(--primary); border-radius: 30px; display: flex; align-items: center; justify-content: center; font-size: 3rem; margin: 0 auto 30px;">
+            <i class="fas fa-qrcode"></i>
+        </div>
+        <h2 style="font-weight: 800; font-size: 1.75rem; margin-bottom: 10px;">Zero Deployment Found</h2>
+        <p style="color: var(--text-muted); font-weight: 600; max-width: 450px; margin: 0 auto 35px;">Your restaurant has no active tables. Registering a table will instantly generate a unique QR code for digital ordering.</p>
+        <button class="btn btn-primary" onclick="toggleModal('table-modal')" style="border-radius: 18px; height: 55px; padding: 0 40px;">Initialize First Table</button>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- Add Table Modal -->
+<div class="modal-backdrop" id="table-modal">
+    <div class="modal-box">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px;">
+            <h3 style="margin: 0; font-weight: 800; font-size: 1.5rem; letter-spacing: -0.5px;">Register Table</h3>
+            <button onclick="toggleModal('table-modal')" style="background: none; border: none; font-size: 1.5rem; cursor: pointer; color: var(--text-muted);"><i class="fas fa-times"></i></button>
+        </div>
+        <form method="POST">
+            {% csrf_token %}
+            <div style="margin-bottom: 5px; font-size: 0.8rem; font-weight: 800; color: var(--text-muted); text-transform: uppercase;">ID / Table Number</div>
+            <input type="number" name="number" class="input-field" placeholder="e.g. 101" required>
+            
+            <div style="margin-bottom: 5px; font-size: 0.8rem; font-weight: 800; color: var(--text-muted); text-transform: uppercase;">Description (Optional)</div>
+            <input type="text" name="label" class="input-field" placeholder="e.g. Roof Top, Window View">
+            
+            <button type="submit" class="btn btn-primary" style="width: 100%; height: 60px; border-radius: 20px; font-size: 1rem;">Generate Assets & Save</button>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function toggleModal(id) {
+        document.getElementById(id).classList.toggle('active');
+    }
+    
+    // Close on overlay click
+    window.onclick = function(event) {
+        if (event.target.classList.contains('modal-backdrop')) {
+            event.target.classList.remove('active');
+        }
+    }
+</script>
+{% endblock %}

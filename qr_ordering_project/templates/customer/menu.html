@@ -1,0 +1,133 @@
+{% extends "customer/base.html" %}
+
+{% block title %}{{ restaurant.name }} - Digital Menu{% endblock %}
+
+{% block content %}
+<header class="app-header animate-slide-up">
+    <div class="header-overlay"></div>
+    <div class="header-content">
+        <p style="margin-bottom: 5px; opacity: 0.8; font-weight: 700;">Welcome to</p>
+        <h1>{{ restaurant.name }}</h1>
+        <div style="display: flex; gap: 10px; align-items: center; margin-top: 15px;">
+            <div style="padding: 6px 12px; background: rgba(255,255,255,0.15); backdrop-filter: blur(10px); border-radius: 12px; font-weight: 700; font-size: 0.85rem;">
+                <i class="fas fa-chair" style="margin-right: 5px;"></i> Table {{ table.number }}
+            </div>
+            <div style="padding: 6px 12px; background: rgba(255,255,255,0.15); backdrop-filter: blur(10px); border-radius: 12px; font-weight: 700; font-size: 0.85rem;">
+                <i class="fas fa-clock" style="margin-right: 5px;"></i> Freshly Prepared
+            </div>
+        </div>
+    </div>
+</header>
+
+<div class="category-pills hidden" id="category-scroller">
+    <!-- Categories injected by JS -->
+</div>
+
+<div id="loader" class="loader">
+    <i class="fas fa-circle-notch fa-spin fa-2x"></i>
+    <p style="margin-top: 15px;">Setting the table...</p>
+</div>
+
+<main class="menu-container hidden" id="menu-content">
+    <!-- Menu items injected by JS -->
+</main>
+
+<!-- Floating Action Bar -->
+<div class="fab-container hidden" id="cart-fab">
+    <button class="fab btn-call-waiter" onclick="callWaiter()" title="Call Waiter">
+        <i class="fas fa-concierge-bell"></i>
+    </button>
+    <button class="fab btn-cart" onclick="toggleModal('cart-modal')">
+        <div style="display: flex; align-items: center; gap: 15px;">
+            <div class="cart-icon-wrap">
+                <i class="fas fa-shopping-basket"></i>
+                <span class="badge-count" id="cart-count">0</span>
+            </div>
+            <span style="font-size: 1.1rem;">View Cart</span>
+        </div>
+        <span id="cart-total-display" style="font-size: 1.1rem; opacity: 0.9;">$0.00</span>
+    </button>
+</div>
+
+<!-- Cart Modal -->
+<div class="modal" id="cart-modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2 style="font-weight: 800; letter-spacing: -0.5px;">Your Order</h2>
+            <button class="close-btn" onclick="toggleModal('cart-modal')">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        
+        <div id="cart-items-list" style="margin-bottom: 25px;">
+            <!-- Cart items injected by JS -->
+        </div>
+
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; padding: 0 10px;">
+            <span style="font-weight: 700; color: var(--text-muted);">Total Amount</span>
+            <span id="modal-cart-total" style="font-size: 1.5rem; font-weight: 800; color: var(--secondary);">$0.00</span>
+        </div>
+
+        <button class="btn btn-primary btn-block" style="background: var(--secondary); height: 60px;" onclick="confirmOrder()">
+            Place Order Now
+        </button>
+    </div>
+</div>
+
+<!-- Status Modal -->
+<div class="modal" id="status-modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <div>
+                <h2 style="font-weight: 800; letter-spacing: -0.5px;">Order Status</h2>
+                <p id="placed-order-id" style="font-size: 0.85rem; color: var(--text-muted); font-weight: 700;"></p>
+            </div>
+            <button class="close-btn" onclick="toggleModal('status-modal')">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+
+        <div class="status-timeline">
+            <div class="status-step" id="step-pending">
+                <div class="step-icon"><i class="fas fa-receipt"></i></div>
+                <div class="step-text">
+                    <strong>Order Received</strong>
+                    <small>Waiting for kitchen to accept</small>
+                </div>
+            </div>
+            <div class="status-step" id="step-preparing">
+                <div class="step-icon"><i class="fas fa-fire-burner"></i></div>
+                <div class="step-text">
+                    <strong>Preparing</strong>
+                    <small>Chef is working on your meal</small>
+                </div>
+            </div>
+            <div class="status-step" id="step-completed">
+                <div class="step-icon"><i class="fas fa-utensils"></i></div>
+                <div class="step-text">
+                    <strong>Ready to Serve</strong>
+                    <small>Your order is on its way!</small>
+                </div>
+            </div>
+        </div>
+
+        <button class="btn btn-outline btn-block" style="margin-top: 30px; color: var(--secondary); border-color: var(--secondary);" onclick="toggleModal('status-modal')">
+            Close Tracking
+        </button>
+    </div>
+</div>
+
+<!-- Loading Modal -->
+<div class="modal" id="loading-modal">
+    <div class="modal-content" style="text-align: center; padding: 60px 40px;">
+        <i class="fas fa-circle-notch fa-spin fa-3x" style="color: var(--primary); margin-bottom: 25px;"></i>
+        <h2 style="font-weight: 800; margin-bottom: 10px;">Processing...</h2>
+        <p style="color: var(--text-muted); font-weight: 600;">Sending your order to the kitchen.</p>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="/static/js/customer.js"></script>
+{% endblock %}

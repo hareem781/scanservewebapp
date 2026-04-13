@@ -1,0 +1,40 @@
+{% extends "restaurant/base.html" %}
+
+{% block title %}Edit Category - {{ restaurant.name }}{% endblock %}
+
+{% block active_nav %}menu{% endblock %}
+
+{% block page_header %}Merchant Panel / Menu Management / <span>Edit Category</span>{% endblock %}
+
+{% block extra_css %}
+    .form-card { max-width: 600px; margin: 0 auto; }
+    input { width: 100%; padding: 14px; border-radius: 14px; border: 1.5px solid var(--border-color); font-family: inherit; font-size: 0.95rem; transition: 0.2s; }
+    input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 4px var(--primary-soft); }
+{% endblock %}
+
+{% block content %}
+    <div class="card form-card">
+        <div class="card-header" style="margin-bottom: 30px;">
+            <h3 class="card-title">Update Category: {{ category.name }}</h3>
+        </div>
+        
+        <form method="POST">
+            {% csrf_token %}
+            {% for field in form %}
+                <div class="form-group" style="margin-bottom: 25px;">
+                    <label style="display: block; margin-bottom: 8px; font-weight: 700; color: var(--text-muted); font-size: 0.85rem;">{{ field.label }}</label>
+                    {{ field }}
+                    {% if field.errors %}
+                        <div style="color: #ef4444; font-size: 0.8rem; margin-top: 8px; font-weight: 600;">
+                            <i class="fas fa-exclamation-circle"></i> {{ field.errors.0 }}
+                        </div>
+                    {% endif %}
+                </div>
+            {% endfor %}
+            <div style="display: flex; gap: 15px; margin-top: 40px;">
+                <button type="submit" class="btn btn-primary" style="flex: 2; justify-content: center;">Save Changes</button>
+                <a href="{% url 'restaurant:menu_list' %}" class="btn btn-outline" style="flex: 1; justify-content: center;">Cancel</a>
+            </div>
+        </form>
+    </div>
+{% endblock %}

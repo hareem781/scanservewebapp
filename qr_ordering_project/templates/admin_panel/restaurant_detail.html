@@ -1,0 +1,120 @@
+{% extends 'admin_panel/base.html' %}
+
+{% block title %}{{ restaurant.name }} Intelligence | SuperAdmin{% endblock %}
+
+{% block active_nav %}restaurants{% endblock %}
+
+{% block content %}
+<div class="page-header animate-up" style="animation-delay: 0.1s;">
+    <div>
+        <div style="display: flex; align-items: center; gap: 8px; font-size: 0.85rem; font-weight: 700; color: var(--text-muted); margin-bottom: 8px;">
+            <a href="{% url 'admin_panel:restaurant_list' %}" style="text-decoration: none; color: inherit;">Partners</a>
+            <i class="fas fa-chevron-right" style="font-size: 0.6rem;"></i>
+            <span style="color: var(--primary);">{{ restaurant.name }}</span>
+        </div>
+        <h1 style="font-weight: 800; letter-spacing: -1.5px; font-size: 2.2rem;">Entity Profile</h1>
+    </div>
+    <div class="page-actions">
+        <a href="{% url 'admin_panel:restaurant_edit' restaurant.pk %}" class="btn btn-outline" style="border-radius: 12px;">
+            <i class="fas fa-sliders-h"></i> Configuration
+        </a>
+    </div>
+</div>
+
+<div class="card animate-up" style="animation-delay: 0.2s; display: flex; gap: 40px; align-items: center; flex-wrap: wrap; padding: 40px;">
+    {% if restaurant.logo %}
+        <img src="{{ restaurant.logo.url }}" alt="{{ restaurant.name }}" style="width: 140px; height: 140px; border-radius: 24px; object-fit: cover; box-shadow: var(--card-shadow); border: 2px solid #fff;">
+    {% else %}
+        <div style="width: 140px; height: 140px; border-radius: 24px; background: #f8fafc; display: flex; align-items: center; justify-content: center; font-size: 3rem; color: #cbd5e1; border: 2px solid #fff; box-shadow: var(--card-shadow);">
+            <i class="fas fa-store-alt"></i>
+        </div>
+    {% endif %}
+    
+    <div style="flex: 1; min-width: 300px;">
+        <div style="display: flex; align-items: center; gap: 15px; margin-bottom: 10px;">
+            <h2 style="font-size: 2rem; font-weight: 800; letter-spacing: -1px;">{{ restaurant.name }}</h2>
+            <span class="badge" style="background: #ecfdf5; color: #10b981; border-radius: 50px; padding: 4px 12px; font-size: 0.7rem;">VERIFIED PARTNER</span>
+        </div>
+        <p style="color: var(--text-muted); font-weight: 600; font-size: 1.1rem; margin-bottom: 20px;">
+            <i class="fas fa-map-marker-alt" style="margin-right: 8px; color: var(--primary);"></i> {{ restaurant.address|default:"Location mapping pending" }}
+        </p>
+        <div style="display: flex; gap: 20px; flex-wrap: wrap;">
+            <div style="background: #f1f5f9; padding: 12px 20px; border-radius: 16px;">
+                <span style="display: block; font-size: 0.7rem; font-weight: 800; color: #64748b; text-transform: uppercase;">Infrastructure</span>
+                <span style="font-weight: 800; font-size: 1.1rem; color: var(--text-main);">{{ table_stats|length }} Live Tables</span>
+            </div>
+            <div style="background: #fef3c7; padding: 12px 20px; border-radius: 16px;">
+                <span style="display: block; font-size: 0.7rem; font-weight: 800; color: #92400e; text-transform: uppercase;">Operator ID</span>
+                <span style="font-weight: 800; font-size: 1.1rem; color: #92400e;">{{ restaurant.user.username }}</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card animate-up" style="animation-delay: 0.3s;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 35px;">
+        <div>
+            <h3 style="font-size: 1.5rem; font-weight: 800; letter-spacing: -0.5px;">Zone Performance</h3>
+            <p style="font-size: 0.9rem; color: var(--text-muted); font-weight: 600;">Granular interaction data per physical table.</p>
+        </div>
+        <div class="badge-primary" style="padding: 10px 20px; border-radius: 12px; background: var(--bg-body); color: var(--text-main); font-weight: 800; font-size: 0.8rem;">
+            Real-time Aggregation
+        </div>
+    </div>
+    
+    <div class="table-responsive">
+        <table>
+            <thead>
+                <tr>
+                    <th style="width: 100px;">Zone ID</th>
+                    <th>Region / Label</th>
+                    <th style="text-align: right;">Day Cycle</th>
+                    <th style="text-align: right;">Monthly Vol.</th>
+                    <th style="text-align: right;">Annual Yield</th>
+                    <th style="text-align: right;">Total Log</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for stat in table_stats %}
+                <tr style="cursor: pointer; transition: 0.2s;" onmouseover="this.style.background='#f8fafc'" onmouseout="this.style.background='transparent'" onclick="window.location='{% url 'admin_panel:table_analytics' restaurant.pk stat.instance.pk %}'">
+                    <td>
+                        <div style="width: 45px; height: 45px; border-radius: 12px; background: var(--primary-soft); color: var(--primary); display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 1.1rem;">
+                            {{ stat.instance.number }}
+                        </div>
+                    </td>
+                    <td>
+                        <div style="font-weight: 800; color: var(--text-main);">Table {{ stat.instance.number }}</div>
+                        <div style="font-size: 0.75rem; color: var(--text-muted); font-weight: 700;">{{ stat.instance.label|default:"Standard Dining Area" }}</div>
+                    </td>
+                    <td style="text-align: right;">
+                        <div style="font-weight: 800; color: {% if stat.daily > 0 %}#10b981{% else %}var(--text-muted){% endif %};">
+                            {{ stat.daily }}
+                            {% if stat.daily > 0 %}
+                            <span style="font-size: 0.65rem; background: #ecfdf5; padding: 2px 6px; border-radius: 6px; margin-left: 5px;">ACTIVE</span>
+                            {% endif %}
+                        </div>
+                    </td>
+                    <td style="text-align: right; font-weight: 700;">{{ stat.monthly }}</td>
+                    <td style="text-align: right; font-weight: 700;">{{ stat.yearly }}</td>
+                    <td style="text-align: right;">
+                        <span style="background: var(--bg-body); padding: 8px 16px; border-radius: 12px; font-weight: 800; font-size: 0.95rem; color: var(--secondary);">
+                            {{ stat.total }}
+                        </span>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="6" style="padding: 100px 0; text-align: center;">
+                        <div style="opacity: 0.4;">
+                            <i class="fas fa-microchip fa-4x" style="margin-bottom: 20px;"></i>
+                            <h3 style="font-weight: 800;">No Deployment Data</h3>
+                            <p style="font-weight: 600;">Register tables in the merchant panel to initialize hierarchy.</p>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

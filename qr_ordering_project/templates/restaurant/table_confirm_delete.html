@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Delete Table - {{ table.number }}</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root { --primary: #ff5e62; --dark: #1e293b; --light: #f8fafc; --text: #334155; }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Outfit', sans-serif; background: #f1f5f9; color: var(--text); display: flex; align-items:center; justify-content:center; height:100vh; }
+        .card { background: white; padding: 40px; border-radius: 20px; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1); max-width: 450px; width: 90%; text-align: center;}
+        .icon { width: 80px; height: 80px; background: #fee2e2; color: #ef4444; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 2rem; margin: 0 auto 25px;}
+        h2 { margin-bottom: 15px; font-weight: 800; color: #0f172a; }
+        p { color: #64748b; margin-bottom: 30px; line-height: 1.6; }
+        .btn-group { display: flex; gap: 15px; justify-content: center; }
+        .btn { padding: 12px 25px; border: none; border-radius: 12px; cursor: pointer; font-weight: 700; transition: 0.3s; text-decoration: none; flex: 1;}
+        .btn-cancel { background: #f1f5f9; color: #64748b; }
+        .btn-danger { background: #ef4444; color: white; box-shadow: 0 4px 6px rgba(239,68,68,0.3); }
+        .btn:hover { opacity: 0.9; transform: translateY(-2px); }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <div class="icon"><i class="fas fa-trash-alt"></i></div>
+    <h2>Delete Table {{ table.number }}?</h2>
+    <p>Are you sure you want to remove this table? All associated QR codes will be permanently deleted and customers won't be able to scan them anymore.</p>
+    <form method="POST">
+        {% csrf_token %}
+        <div class="btn-group">
+            <a href="{% url 'restaurant:table_list' %}" class="btn btn-cancel">Cancel</a>
+            <button type="submit" class="btn btn-danger">Confirm Delete</button>
+        </div>
+    </form>
+</div>
+
+</body>
+</html>

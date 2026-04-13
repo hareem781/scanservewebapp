@@ -1,0 +1,58 @@
+{% extends 'admin_panel/base.html' %}
+
+{% block title %}Environment Configuration | SuperAdmin{% endblock %}
+
+{% block active_nav %}settings{% endblock %}
+
+{% block content %}
+<div class="page-header animate-up" style="animation-delay: 0.1s;">
+    <div>
+        <h1 style="font-weight: 800; letter-spacing: -1.5px; font-size: 2.2rem;">Global Parameters</h1>
+        <p style="color: var(--text-muted); font-weight: 600;">Control the high-level operational state of the ecosystem.</p>
+    </div>
+</div>
+
+<div class="card animate-up" style="animation-delay: 0.2s; max-width: 800px;">
+    <div style="margin-bottom: 35px;">
+        <h3 style="font-weight: 800; letter-spacing: -0.5px; margin-bottom: 20px;">System Identity</h3>
+        <div style="background: #f8fafc; padding: 25px; border-radius: 20px; border: 1.5px solid var(--border-color);">
+            <label style="display:block; font-size: 0.75rem; font-weight: 800; color: #64748b; text-transform: uppercase; margin-bottom: 10px;">Platform Namespace</label>
+            <input type="text" value="Antigravity QR SaaS" 
+                   style="width: 100%; padding: 14px; border-radius: 14px; border: 1.5px solid var(--border-color); font-weight: 700; color: #1e293b; background: #fff;" disabled>
+            <p style="margin-top: 12px; font-size: 0.85rem; color: var(--text-muted); font-weight: 600;">Standard branding used across multi-tenant dashboards and notifications.</p>
+        </div>
+    </div>
+    
+    <div style="margin-bottom: 35px;">
+        <h3 style="font-weight: 800; letter-spacing: -0.5px; margin-bottom: 20px;">Safety & Maintenance</h3>
+        <div style="display: flex; justify-content: space-between; align-items: center; padding: 25px; background: #fff; border-radius: 20px; border: 1.5px solid var(--border-color);">
+            <div>
+                <div style="font-weight: 800; color: var(--text-main);">Maintenance Relay</div>
+                <div style="font-size: 0.85rem; color: var(--text-muted); font-weight: 600;">Force all consumer interfaces into temporary offline state.</div>
+            </div>
+            <div style="width: 50px; height: 26px; background: #e2e8f0; border-radius: 20px; position: relative; cursor: not-allowed; transition: 0.3s;">
+                <div style="width: 20px; height: 20px; background: #fff; border-radius: 50%; position: absolute; left: 3px; top: 3px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);"></div>
+            </div>
+        </div>
+    </div>
+
+    <div style="display: flex; gap: 15px;">
+        <button class="btn btn-primary" style="padding: 15px 35px; border-radius: 18px; font-weight: 800;">
+            <i class="fas fa-save" style="margin-right: 10px;"></i> Commit Changes
+        </button>
+        <button class="btn btn-outline" style="padding: 15px 35px; border-radius: 18px;">
+            Revert to Default
+        </button>
+    </div>
+</div>
+
+<div class="card animate-up" style="animation-delay: 0.3s; max-width: 800px; margin-top: 30px; border-left: 6px solid #fbbf24; background: #fffbeb;">
+    <div style="display: flex; gap: 20px; align-items: flex-start;">
+        <i class="fas fa-triangle-exclamation" style="font-size: 1.5rem; color: #d97706; margin-top: 5px;"></i>
+        <div>
+            <h4 style="font-weight: 800; color: #92400e; margin-bottom: 5px;">Privileged Access</h4>
+            <p style="color: #b45309; font-size: 0.9rem; font-weight: 600; line-height: 1.5;">These settings affect the entire SaaS infrastructure. Modification may cause temporary service interruptions for all registered restaurant partners.</p>
+        </div>
+    </div>
+</div>
+{% endblock %}

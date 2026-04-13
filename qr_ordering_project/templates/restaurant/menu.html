@@ -1,0 +1,287 @@
+{% extends "restaurant/base.html" %}
+
+{% block title %}Menu Engine | {{ restaurant.name }}{% endblock %}
+
+{% block active_nav %}menu{% endblock %}
+
+{% block page_header %}Merchant Panel / <span>Catalog Management</span>{% endblock %}
+
+{% block extra_css %}
+<style>
+    .catalog-section { margin-bottom: 50px; }
+    
+    .catalog-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        padding-bottom: 20px;
+        border-bottom: 2px solid var(--border-color);
+        margin-bottom: 30px;
+    }
+    
+    .item-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+        gap: 25px;
+    }
+    
+    .menu-item-card {
+        background: #fff;
+        border-radius: 24px;
+        border: 1px solid var(--border-color);
+        overflow: hidden;
+        transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        display: flex;
+        flex-direction: column;
+    }
+    .menu-item-card:hover { transform: translateY(-8px); box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.08); }
+    
+    .item-preview {
+        height: 200px;
+        background: #f8fafc;
+        position: relative;
+        overflow: hidden;
+    }
+    .item-preview img { width: 100%; height: 100%; object-fit: cover; }
+    
+    .availability-toggle {
+        position: absolute;
+        top: 15px;
+        right: 15px;
+        background: rgba(255,255,255,0.9);
+        backdrop-filter: blur(8px);
+        padding: 6px 14px;
+        border-radius: 12px;
+        font-size: 0.7rem;
+        font-weight: 800;
+        text-transform: uppercase;
+        box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+    }
+    .status-in-stock { color: #10b981; }
+    .status-out-stock { color: #ef4444; }
+    
+    .item-content { padding: 25px; flex: 1; display: flex; flex-direction: column; }
+    .item-name-wrap { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px; }
+    .item-price-tag { font-weight: 800; color: var(--primary); font-size: 1.2rem; }
+    
+    .item-desc-text {
+        font-size: 0.85rem;
+        color: var(--text-muted);
+        line-height: 1.6;
+        margin-bottom: 20px;
+        flex: 1;
+        font-weight: 600;
+    }
+    
+    .item-ops {
+        display: flex;
+        gap: 10px;
+        padding-top: 20px;
+        border-top: 1px solid #f8fafc;
+    }
+
+    /* Modal Adjustments */
+    .modal-backdrop {
+        position: fixed;
+        top: 0; left: 0; right: 0; bottom: 0;
+        background: rgba(15, 23, 42, 0.4);
+        backdrop-filter: blur(10px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 2000;
+        opacity: 0;
+        pointer-events: none;
+        transition: 0.3s;
+    }
+    .modal-backdrop.active { opacity: 1; pointer-events: auto; }
+    .modal-box {
+        background: #fff;
+        width: 100%;
+        max-width: 500px;
+        border-radius: 30px;
+        padding: 40px;
+        transform: scale(0.9);
+        transition: 0.4s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+        max-height: 90vh;
+        overflow-y: auto;
+    }
+    .modal-backdrop.active .modal-box { transform: scale(1); }
+
+    .input-field {
+        width: 100%;
+        padding: 14px 18px;
+        border-radius: 15px;
+        border: 1.5px solid var(--border-color);
+        font-family: inherit;
+        font-weight: 600;
+        margin-bottom: 20px;
+        transition: 0.2s;
+    }
+    .input-field:focus { border-color: var(--primary); outline: none; box-shadow: 0 0 0 4px var(--primary-soft); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 40px;" class="animate-up">
+    <div>
+        <h1 style="font-weight: 800; letter-spacing: -1.5px; margin-bottom: 8px; font-size: 2.2rem;">Menu Engine</h1>
+        <p style="color: var(--text-muted); font-weight: 600;">Build and refine your digital culinary offerings.</p>
+    </div>
+    <div style="display: flex; gap: 12px;">
+        <button class="btn btn-outline" onclick="toggleModal('category-modal')" style="border-radius: 14px;">
+            <i class="fas fa-folder-plus"></i> New Category
+        </button>
+        <button class="btn btn-primary" onclick="toggleModal('item-modal')" style="border-radius: 14px;">
+            <i class="fas fa-plus"></i> Add Menu Item
+        </button>
+    </div>
+</div>
+
+{% for category in categories %}
+<div class="catalog-section animate-up" style="animation-delay: 0.1s;">
+    <div class="catalog-header">
+        <div>
+            <h2 style="font-weight: 800; font-size: 1.75rem; letter-spacing: -0.5px; color: var(--secondary);">{{ category.name }}</h2>
+            <div style="font-size: 0.8rem; font-weight: 800; color: var(--text-muted); text-transform: uppercase; margin-top: 4px; letter-spacing: 1px;">
+                {{ category.items.all|length }} Digital Assets
+            </div>
+        </div>
+        <div style="display: flex; gap: 10px;">
+            <a href="{% url 'restaurant:category_edit' category.pk %}" class="btn btn-outline" style="padding: 8px 16px; font-size: 0.8rem; border-radius: 10px;">
+                <i class="fas fa-edit"></i>
+            </a>
+            <a href="{% url 'restaurant:category_delete' category.pk %}" class="btn btn-danger" style="padding: 8px 16px; font-size: 0.8rem; border-radius: 10px;">
+                <i class="fas fa-trash-alt"></i>
+            </a>
+        </div>
+    </div>
+
+    <div class="item-grid">
+        {% for item in category.items.all %}
+        <div class="menu-item-card">
+            <div class="item-preview">
+                {% if item.is_available %}
+                <span class="availability-toggle status-in-stock"><i class="fas fa-circle" style="font-size: 0.5rem; margin-right: 5px;"></i> Active</span>
+                {% else %}
+                <span class="availability-toggle status-out-stock"><i class="fas fa-circle" style="font-size: 0.5rem; margin-right: 5px;"></i> Out of stock</span>
+                {% endif %}
+                
+                {% if item.image %}
+                    <img src="{{ item.image.url }}" alt="{{ item.name }}">
+                {% else %}
+                    <div style="width: 100%; height: 100%; background: #f1f5f9; display: flex; align-items: center; justify-content: center; color: #cbd5e1; font-size: 3rem;">
+                        <i class="fas fa-drumstick-bite"></i>
+                    </div>
+                {% endif %}
+            </div>
+            <div class="item-content">
+                <div class="item-name-wrap">
+                    <span style="font-weight: 800; font-size: 1.15rem; color: var(--text-main);">{{ item.name }}</span>
+                    <span class="item-price-tag">${{ item.price }}</span>
+                </div>
+                <p class="item-desc-text">{{ item.description|default:"No flavor profile description provided for this catalog item." }}</p>
+                
+                <div class="item-ops">
+                    <a href="{% url 'restaurant:item_edit' item.pk %}" class="btn btn-outline" style="flex: 1; font-size: 0.85rem; border-radius: 12px; height: 45px;">
+                        <i class="fas fa-pen-to-square"></i> Modify
+                    </a>
+                    <a href="{% url 'restaurant:item_delete' item.pk %}" class="btn btn-danger" style="width: 45px; height: 45px; border-radius: 12px; background: #fff1f2; color: #ef4444; border: 1.5px solid #fee2e2;">
+                        <i class="fas fa-trash-alt"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div style="grid-column: 1/-1; padding: 60px; text-align: center; background: #fff; border: 2px dashed var(--border-color); border-radius: 30px; color: var(--text-muted); font-weight: 700;">
+            This category is currently empty.
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% empty %}
+<div class="card animate-up" style="text-align: center; padding: 100px 40px; border-radius: 40px;">
+    <div style="width: 100px; height: 100px; background: var(--primary-soft); color: var(--primary); border-radius: 30px; display: flex; align-items: center; justify-content: center; font-size: 3rem; margin: 0 auto 30px;">
+        <i class="fas fa-utensils"></i>
+    </div>
+    <h2 style="font-weight: 800; font-size: 1.8rem; margin-bottom: 15px;">Your digital menu is offline</h2>
+    <p style="color: var(--text-muted); font-weight: 600; max-width: 450px; margin: 0 auto 35px;">Build your catalog by adding categories and culinary items. Your changes reflect instantly on user devices.</p>
+    <button class="btn btn-primary" onclick="toggleModal('category-modal')" style="border-radius: 18px; height: 60px; padding: 0 45px;">Initialize Menu</button>
+</div>
+{% endfor %}
+
+<!-- Add Category Modal -->
+<div class="modal-backdrop" id="category-modal">
+    <div class="modal-box">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px;">
+            <h3 style="margin: 0; font-weight: 800; font-size: 1.5rem; letter-spacing: -0.5px;">New Catalog Group</h3>
+            <button onclick="toggleModal('category-modal')" style="background: none; border: none; font-size: 1.5rem; cursor: pointer; color: var(--text-muted);"><i class="fas fa-times"></i></button>
+        </div>
+        <form method="POST">
+            {% csrf_token %}
+            <input type="hidden" name="add_category" value="1">
+            <div style="margin-bottom: 5px; font-size: 0.8rem; font-weight: 800; color: var(--text-muted); text-transform: uppercase;">CATEGORY NAME</div>
+            <input type="text" name="name" class="input-field" placeholder="e.g. Signature Mains" required>
+            
+            <div style="margin-bottom: 5px; font-size: 0.8rem; font-weight: 800; color: var(--text-muted); text-transform: uppercase;">DISPLAY ORDER</div>
+            <input type="number" name="sort_order" class="input-field" value="0">
+            
+            <button type="submit" class="btn btn-primary" style="width: 100%; height: 60px; border-radius: 20px; font-size: 1rem;">Deploy Category</button>
+        </form>
+    </div>
+</div>
+
+<!-- Add Item Modal -->
+<div class="modal-backdrop" id="item-modal">
+    <div class="modal-box" style="max-width: 600px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px;">
+            <h3 style="margin: 0; font-weight: 800; font-size: 1.5rem; letter-spacing: -0.5px;">Register Menu Item</h3>
+            <button onclick="toggleModal('item-modal')" style="background: none; border: none; font-size: 1.5rem; cursor: pointer; color: var(--text-muted);"><i class="fas fa-times"></i></button>
+        </div>
+        <form method="POST" action="{% url 'restaurant:item_add' %}" enctype="multipart/form-data">
+            {% csrf_token %}
+            <div id="item-form-container">
+                {{ item_form.as_p }}
+            </div>
+            <div style="margin-top: 35px;">
+                <button type="submit" class="btn btn-primary" style="width: 100%; height: 65px; border-radius: 20px; font-size: 1.1rem;">Add to Digital Menu</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function toggleModal(id) {
+        document.getElementById(id).classList.toggle('active');
+    }
+    
+    // Style the default Django form (quick fix for beauty)
+    document.addEventListener('DOMContentLoaded', () => {
+        const pTags = document.querySelectorAll('#item-form-container p');
+        pTags.forEach(p => {
+            const label = p.querySelector('label');
+            const input = p.querySelector('input, select, textarea');
+            if(label) {
+                label.style.display = 'block';
+                label.style.fontSize = '0.8rem';
+                label.style.fontWeight = '800';
+                label.style.color = '#64748b';
+                label.style.textTransform = 'uppercase';
+                label.style.marginBottom = '5px';
+            }
+            if(input) {
+                input.classList.add('input-field');
+                input.style.marginBottom = '15px';
+            }
+        });
+    });
+
+    window.onclick = function(event) {
+        if (event.target.classList.contains('modal-backdrop')) {
+            event.target.classList.remove('active');
+        }
+    }
+</script>
+{% endblock %}

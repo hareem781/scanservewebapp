@@ -1,0 +1,23 @@
+{% extends 'admin_panel/base.html' %}
+
+{% block title %}Analytics{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title">Advanced Analytics</h1>
+</div>
+
+<div class="card" style="text-align: center; padding: 100px 40px; border-style: dashed; background: #fafafa; border-width: 2px;">
+    <div style="font-size: 4rem; color: #cbd5e1; margin-bottom: 20px;">
+        <i class="fas fa-chart-line"></i>
+    </div>
+    <h2 style="font-weight: 800; color: #1e293b; margin-bottom: 10px;">Advanced Analytics Coming Soon</h2>
+    <p style="color: var(--text-muted); font-weight: 600; max-width: 500px; margin: 0 auto; line-height: 1.6;">
+        We're currently building out a robust analytics engine to provide deeper insights into your restaurant network performance. 
+        Check back soon for thermal maps, item trends, and customer behavior reports.
+    </p>
+    <div style="margin-top: 40px;">
+        <a href="{% url 'admin_panel:dashboard' %}" class="btn btn-primary"><i class="fas fa-chart-pie"></i> Back to Overview</a>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,518 @@
+{% extends 'admin_panel/base.html' %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block active_nav %}dashboard{% endblock %}
+
+{% block extra_css %}
+<style>
+    .kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 30px;
+        margin-bottom: 40px;
+    }
+    
+    .kpi-card {
+        background: #fff;
+        padding: 35px;
+        border-radius: 24px;
+        box-shadow: var(--card-shadow);
+        border: 1px solid var(--border-color);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        position: relative;
+        overflow: hidden;
+    }
+    
+    .kpi-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 6px;
+        background: var(--primary);
+        opacity: 0;
+        transition: 0.3s;
+    }
+    
+    .kpi-card:hover { transform: translateY(-10px); }
+    .kpi-card:hover::before { opacity: 1; }
+    
+    .kpi-info h4 { 
+        color: var(--text-muted); 
+        font-size: 0.85rem; 
+        margin-bottom: 8px; 
+        font-weight: 800; 
+        text-transform: uppercase; 
+        letter-spacing: 1.5px; 
+    }
+    
+    .kpi-info p { 
+        font-size: 2.25rem; 
+        font-weight: 800; 
+        color: var(--text-main); 
+        margin: 0; 
+        letter-spacing: -1.5px; 
+    }
+    
+    .kpi-icon { 
+        width: 70px; 
+        height: 70px; 
+        border-radius: 20px; 
+        display: flex; 
+        align-items: center; 
+        justify-content: center; 
+        font-size: 1.8rem; 
+        box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.05);
+    }
+
+    .dashboard-grid {
+        display: grid;
+        grid-template-columns: 2fr 1fr;
+        gap: 30px;
+    }
+
+    .trend-badge {
+        font-size: 0.8rem;
+        font-weight: 700;
+        padding: 4px 10px;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        margin-top: 10px;
+        width: fit-content;
+    }
+    .trend-up { background: #ecfdf5; color: #10b981; }
+    .trend-down { background: #fef2f2; color: #ef4444; }
+
+    .service-call-card {
+        background: #f8fafc;
+        padding: 20px;
+        border-radius: 18px;
+        border: 1px solid var(--border-color);
+        transition: 0.2s;
+        border-left: 6px solid var(--primary);
+    }
+    .service-call-card:hover { transform: scale(1.02); background: #fff; box-shadow: var(--card-shadow); }
+
+    @media (max-width: 1200px) {
+        .dashboard-grid { grid-template-columns: 1fr; }
+    }
+
+    /* Dashboard Actions Dropdown */
+    .header-actions { position: relative; display: flex; gap: 12px; }
+    .period-dropdown {
+        position: absolute;
+        top: calc(100% + 10px);
+        left: 0;
+        width: 180px;
+        background: #fff;
+        border-radius: 15px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        border: 1px solid var(--border-color);
+        padding: 8px;
+        opacity: 0;
+        visibility: hidden;
+        transform: translateY(10px);
+        transition: 0.2s;
+        z-index: 100;
+    }
+    .header-actions:focus-within .period-dropdown {
+        opacity: 1;
+        visibility: visible;
+        transform: translateY(0);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header animate-up" style="animation-delay: 0.1s;">
+    <div>
+        <h1 class="page-title">Platform Intelligence</h1>
+        <p style="color: var(--text-muted); font-weight: 600;">Real-time performance across all connected restaurants.</p>
+    </div>
+    <div class="header-actions">
+        <div style="position: relative;">
+            <button class="btn btn-outline" id="period-btn"><i class="fas fa-calendar"></i> <span id="current-period">Last 30 Days</span></button>
+            <div class="period-dropdown">
+                <div class="dropdown-item" onclick="updatePeriod('Today')">Today</div>
+                <div class="dropdown-item" onclick="updatePeriod('Last 7 Days')">Last 7 Days</div>
+                <div class="dropdown-item" onclick="updatePeriod('Last 30 Days')">Last 30 Days</div>
+                <div class="dropdown-item" onclick="updatePeriod('All Time')">All Time</div>
+            </div>
+        </div>
+        <button class="btn btn-primary" id="generate-report-btn" onclick="generatePDFReport()">
+            <i class="fas fa-file-pdf"></i> Generate PDF Report
+        </button>
+    </div>
+</div>
+
+<div class="kpi-grid">
+    <div class="kpi-card animate-up" style="animation-delay: 0.2s;">
+        <div class="kpi-info">
+            <h4>Total Revenue</h4>
+            <p id="stat-revenue">${{ total_revenue }}</p>
+            <div class="trend-badge trend-up"><i class="fas fa-arrow-up"></i> 12.5%</div>
+        </div>
+        <div class="kpi-icon" style="background: rgba(16, 185, 129, 0.1); color: #10b981;"><i class="fas fa-coins"></i></div>
+    </div>
+    <div class="kpi-card animate-up" style="animation-delay: 0.3s;">
+        <div class="kpi-info">
+            <h4>Total Orders</h4>
+            <p id="stat-orders">{{ total_orders }}</p>
+            <div class="trend-badge trend-up"><i class="fas fa-arrow-up"></i> 8.2%</div>
+        </div>
+        <div class="kpi-icon" style="background: rgba(99, 102, 241, 0.1); color: #6366f1;"><i class="fas fa-shopping-cart"></i></div>
+    </div>
+    <div class="kpi-card animate-up" style="animation-delay: 0.4s;">
+        <div class="kpi-info">
+            <h4>Active Vendors</h4>
+            <p>{{ total_restaurants }}</p>
+            <div class="trend-badge" style="background: #f1f5f9; color: #64748b;">Steady State</div>
+        </div>
+        <div class="kpi-icon" style="background: rgba(249, 115, 22, 0.1); color: #f97316;"><i class="fas fa-store-alt"></i></div>
+    </div>
+</div>
+
+<div class="dashboard-grid">
+    <!-- Chart Section -->
+    <div class="card animate-up" style="animation-delay: 0.5s;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:30px;">
+            <div>
+                <h3 style="font-weight: 800; letter-spacing: -0.5px;">Revenue Trends</h3>
+                <p style="font-size: 0.85rem; color: var(--text-muted); font-weight: 600;">Aggregated data from the last 7 days</p>
+            </div>
+            <div style="display: flex; gap: 10px;">
+                <button class="btn btn-outline btn-sm">Daily</button>
+                <button class="btn btn-outline btn-sm">Weekly</button>
+            </div>
+        </div>
+        <div style="height: 350px;">
+            <canvas id="revenueChart"></canvas>
+        </div>
+    </div>
+
+    <!-- Active Service Section -->
+    <div class="card animate-up" style="animation-delay: 0.6s;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px;">
+            <h3 style="font-weight: 800; letter-spacing: -0.5px;">Platform Live Feed</h3>
+            <span class="badge badge-success" style="padding: 4px 10px; font-size: 0.65rem;">Live</span>
+        </div>
+        <div id="admin-waiter-feed" style="max-height: 400px; overflow-y: auto; display: flex; flex-direction: column; gap: 15px; padding: 5px;">
+            <div id="no-admin-calls" style="text-align:center; padding: 60px 0; background: #f8fafc; border-radius: 20px; border: 2px dashed var(--border-color);">
+                <i class="fas fa-inbox fa-3x" style="color: var(--border-color); margin-bottom: 15px;"></i>
+                <p style="color: var(--text-muted); font-weight: 700;">No active requests</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card animate-up" style="margin-top: 30px; animation-delay: 0.7s;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px;">
+        <div>
+            <h3 style="font-weight: 800; letter-spacing: -0.5px;">Recent Transactions</h3>
+            <p style="font-size: 0.85rem; color: var(--text-muted); font-weight: 600;">Latest orders across the ecosystem</p>
+        </div>
+        <a href="{% url 'admin_panel:restaurant_list' %}" class="btn btn-outline btn-sm">View All Settlements</a>
+    </div>
+    <div class="table-responsive">
+        <table id="admin-orders-table">
+            <thead>
+                <tr>
+                    <th>Transaction ID</th>
+                    <th>Restaurant Partner</th>
+                    <th>Order Total</th>
+                    <th>Status</th>
+                    <th>Settlement</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for order in recent_orders %}
+                <tr>
+                    <td><span style="font-family: monospace; font-weight: 700; color: var(--primary);">#{{ order.id }}</span></td>
+                    <td>
+                        <div style="display: flex; align-items: center; gap: 10px;">
+                            <div style="width: 32px; height: 32px; border-radius: 8px; background: #f1f5f9; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; color: var(--text-muted);">
+                                <i class="fas fa-store"></i>
+                            </div>
+                            <span>{{ order.restaurant.name }}</span>
+                        </div>
+                    </td>
+                    <td style="font-weight: 800;">${{ order.total_price }}</td>
+                    <td>
+                        <span class="badge {% if order.status == 'Completed' %}badge-success{% elif order.status == 'Preparing' %}badge-warning{% else %}badge-danger{% endif %}">
+                            {{ order.status }}
+                        </span>
+                    </td>
+                    <td><button class="btn btn-outline btn-sm" style="padding: 6px 12px; font-size: 0.75rem;">Details</button></td>
+                </tr>
+                {% empty %}
+                <tr id="no-admin-orders">
+                    <td colspan="5" style="text-align:center; padding: 60px; color: var(--text-muted);">
+                        <i class="fas fa-receipt fa-3x" style="margin-bottom: 15px; opacity: 0.2;"></i><br>
+                        <strong>No transactions recorded in this period.</strong>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{{ chart_labels|json_script:"chart-labels" }}
+{{ chart_revenue|json_script:"chart-revenue" }}
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.6.0/jspdf.plugin.autotable.min.js"></script>
+<script>
+    const ctx = document.getElementById('revenueChart').getContext('2d');
+    const chartLabels = JSON.parse(document.getElementById('chart-labels').textContent);
+    const chartRevenue = JSON.parse(document.getElementById('chart-revenue').textContent);
+    
+    // WebSockets for Real-time Updates
+    const wsUrl = (window.location.protocol === "https:" ? "wss" : "ws") + '://' + window.location.host + '/ws/admin/';
+    const adminSocket = new WebSocket(wsUrl);
+
+    adminSocket.onmessage = function(e) {
+        const data = JSON.parse(e.data);
+        if (data.type === 'new_order') {
+            updateDashboard(data.message);
+        } else if (data.type === 'waiter_call') {
+            addWaiterCallToFeed(data.message);
+        } else if (data.type === 'waiter_call_resolved') {
+            const el = document.getElementById(`admin-call-${data.message.id}`);
+            if (el) {
+                el.style.opacity = '0';
+                el.style.transform = 'translateX(20px)';
+                setTimeout(() => {
+                    el.remove();
+                    if (document.getElementById('admin-waiter-feed').querySelectorAll('.service-call-card').length === 0) {
+                        document.getElementById('admin-waiter-feed').innerHTML = `
+                            <div id="no-admin-calls" style="text-align:center; padding: 60px 0; background: #f8fafc; border-radius: 20px; border: 2px dashed var(--border-color);">
+                                <i class="fas fa-inbox fa-3x" style="color: var(--border-color); margin-bottom: 15px;"></i>
+                                <p style="color: var(--text-muted); font-weight: 700;">No active requests</p>
+                            </div>
+                        `;
+                    }
+                }, 300);
+            }
+        }
+    };
+
+    function addWaiterCallToFeed(call) {
+        const feed = document.getElementById('admin-waiter-feed');
+        const noCalls = document.getElementById('no-admin-calls');
+        if (noCalls) noCalls.remove();
+
+        const div = document.createElement('div');
+        div.id = `admin-call-${call.id}`;
+        div.className = "service-call-card animate-up";
+        div.innerHTML = `
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+                <div style="display: flex; align-items: center; gap: 12px;">
+                    <div style="width: 40px; height: 40px; border-radius: 12px; background: var(--primary-soft); color: var(--primary); display: flex; align-items: center; justify-content: center; font-size: 1rem;">
+                        <i class="fas fa-concierge-bell"></i>
+                    </div>
+                    <div>
+                        <div style="font-weight: 800; color: var(--text-main); font-size: 0.9rem;">${call.restaurant_name}</div>
+                        <div style="font-size: 0.85rem; color: var(--text-muted); font-weight: 600;">Table ${call.table_number} requested assistance</div>
+                    </div>
+                </div>
+                <div style="text-align: right;">
+                    <span style="font-size: 0.75rem; color: #94a3b8; font-weight: 700;">${call.time}</span>
+                </div>
+            </div>
+        `;
+        feed.insertBefore(div, feed.firstChild);
+    }
+
+    function updateDashboard(order) {
+        const orderCountEl = document.getElementById('stat-orders');
+        const revenueEl = document.getElementById('stat-revenue');
+        
+        const orderCountVal = parseInt(orderCountEl.innerText);
+        const revenueVal = parseFloat(revenueEl.innerText.replace('$', '').replace(',', ''));
+        
+        orderCountEl.innerText = orderCountVal + 1;
+        revenueEl.innerText = '$' + (revenueVal + parseFloat(order.total_price)).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+        
+        const tbody = document.querySelector('#admin-orders-table tbody');
+        const noOrdersMsg = document.getElementById('no-admin-orders');
+        if (noOrdersMsg) noOrdersMsg.remove();
+
+        const tr = document.createElement('tr');
+        tr.style.backgroundColor = 'rgba(99, 102, 241, 0.05)';
+        tr.className = 'animate-up';
+        tr.innerHTML = `
+            <td><span style="font-family: monospace; font-weight: 700; color: var(--primary);">#${order.id}</span></td>
+            <td>
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <div style="width: 32px; height: 32px; border-radius: 8px; background: #f1f5f9; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; color: var(--text-muted);">
+                        <i class="fas fa-store"></i>
+                    </div>
+                    <span>${order.restaurant_name}</span>
+                </div>
+            </td>
+            <td style="font-weight: 800;">$${order.total_price}</td>
+            <td>
+                <span class="badge ${order.status === 'Completed' ? 'badge-success' : 'badge-warning'}">
+                    ${order.status}
+                </span>
+            </td>
+            <td><button class="btn btn-outline btn-sm" style="padding: 6px 12px; font-size: 0.75rem;">Details</button></td>
+        `;
+        tbody.insertBefore(tr, tbody.firstChild);
+        
+        // Remove highlighting after a while
+        setTimeout(() => {
+            tr.style.backgroundColor = 'transparent';
+            tr.style.transition = 'background-color 1s';
+        }, 3000);
+    }
+    
+    // Gradient for chart
+    let gradient = ctx.createLinearGradient(0, 0, 0, 400);
+    gradient.addColorStop(0, 'rgba(99, 102, 241, 0.4)');
+    gradient.addColorStop(1, 'rgba(99, 102, 241, 0)');
+
+    new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: chartLabels,
+            datasets: [{
+                label: 'Platform Revenue ($)',
+                data: chartRevenue,
+                borderColor: '#6366f1',
+                backgroundColor: gradient,
+                borderWidth: 4,
+                fill: true,
+                tension: 0.4,
+                pointRadius: 6,
+                pointBackgroundColor: '#fff',
+                pointBorderColor: '#6366f1',
+                pointBorderWidth: 3,
+                pointHoverRadius: 8,
+                pointHoverBorderWidth: 4
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    backgroundColor: '#0f172a',
+                    titleFont: { family: 'Plus Jakarta Sans', size: 14, weight: 800 },
+                    bodyFont: { family: 'Plus Jakarta Sans', size: 13, weight: 600 },
+                    padding: 15,
+                    cornerRadius: 12,
+                    displayColors: false
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    grid: { color: '#f1f5f9', drawBorder: false },
+                    ticks: { 
+                        color: '#64748b', 
+                        font: { family: 'Plus Jakarta Sans', size: 11, weight: 600 },
+                        callback: function(value) { return '$' + value; }
+                    }
+                },
+                x: {
+                    grid: { display: false },
+                    ticks: { color: '#64748b', font: { family: 'Plus Jakarta Sans', size: 11, weight: 600 } }
+                }
+            }
+        }
+    });
+
+    function updatePeriod(period) {
+        document.getElementById('current-period').innerText = period;
+        console.log("Filtering dashboard for:", period);
+    }
+
+    async function generatePDFReport() {
+        const { jsPDF } = window.jspdf;
+        const btn = document.getElementById('generate-report-btn');
+        const originalText = btn.innerHTML;
+        
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Generating PDF...';
+        btn.disabled = true;
+
+        try {
+            const doc = new jsPDF();
+            const dateStr = new Date().toLocaleDateString();
+            
+            // Header
+            doc.setFontSize(22);
+            doc.setTextColor(99, 102, 241); // Primary color
+            doc.text("Antigravity QR SaaS", 14, 22);
+            
+            doc.setFontSize(10);
+            doc.setTextColor(100, 116, 139); // Text muted
+            doc.text(`System Intelligence Report - Generated on ${dateStr}`, 14, 30);
+            
+            // Summary Stats
+            doc.setDrawColor(226, 232, 240);
+            doc.line(14, 35, 196, 35);
+            
+            doc.setFontSize(12);
+            doc.setTextColor(30, 41, 59); // Text main
+            doc.setFont(undefined, 'bold');
+            doc.text("Ecosystem Metrics", 14, 45);
+            
+            doc.setFontSize(10);
+            doc.setFont(undefined, 'normal');
+            const revenue = document.getElementById('stat-revenue').innerText;
+            const orders = document.getElementById('stat-orders').innerText;
+            doc.text(`Total Gross Revenue: ${revenue}`, 14, 52);
+            doc.text(`Total Orders Tracked: ${orders}`, 14, 58);
+            
+            // Data Table
+            const tableData = [];
+            const rows = document.querySelectorAll('#admin-orders-table tbody tr');
+            rows.forEach(row => {
+                if (row.id === 'no-admin-orders') return;
+                const cols = row.querySelectorAll('td');
+                tableData.push([
+                    cols[0].innerText.trim(),
+                    cols[1].innerText.trim(),
+                    cols[2].innerText.trim(),
+                    cols[3].innerText.trim()
+                ]);
+            });
+
+            doc.autoTable({
+                startY: 70,
+                head: [['Transaction ID', 'Partner', 'Order Total', 'Status']],
+                body: tableData,
+                theme: 'striped',
+                headStyles: { fillColor: [99, 102, 241], fontSize: 10, fontStyle: 'bold' },
+                bodyStyles: { fontSize: 9 },
+                alternateRowStyles: { fillColor: [248, 250, 252] }
+            });
+
+            doc.save(`Antigravity_Report_${dateStr.replace(/\//g, '-')}.pdf`);
+
+            btn.innerHTML = '<i class="fas fa-check"></i> PDF Downloaded';
+        } catch (error) {
+            console.error("PDF generation failed:", error);
+            btn.innerHTML = '<i class="fas fa-exclamation-triangle"></i> Failed';
+        }
+
+        setTimeout(() => {
+            btn.innerHTML = originalText;
+            btn.disabled = false;
+        }, 3000);
+    }
+</script>
+{% endblock %}

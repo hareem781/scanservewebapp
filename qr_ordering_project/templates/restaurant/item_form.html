@@ -1,0 +1,67 @@
+{% extends "restaurant/base.html" %}
+
+{% block title %}Edit Menu Item - {{ restaurant.name }}{% endblock %}
+
+{% block active_nav %}menu{% endblock %}
+
+{% block page_header %}Merchant Panel / Menu Management / <span>Edit Item</span>{% endblock %}
+
+{% block extra_css %}
+    .form-card { max-width: 800px; margin: 0 auto; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    .span-2 { grid-column: 1 / -1; }
+    
+    input, textarea, select { width: 100%; padding: 14px; border-radius: 14px; border: 1.5px solid var(--border-color); font-family: inherit; font-size: 0.95rem; transition: 0.2s; }
+    input:focus, textarea:focus, select:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 4px var(--primary-soft); }
+    textarea { min-height: 120px; resize: vertical; }
+    
+    .checkbox-group { display: flex; align-items: center; gap: 12px; background: var(--bg-body); padding: 15px; border-radius: 14px; cursor: pointer; border: 1.5px solid var(--border-color); }
+    .checkbox-group input { width: 22px; height: 22px; margin: 0; cursor: pointer; }
+    .checkbox-group label { margin: 0; cursor: pointer; font-weight: 700; color: var(--text-main); }
+{% endblock %}
+
+{% block content %}
+    <div class="card form-card">
+        <div class="card-header" style="margin-bottom: 30px;">
+            <h3 class="card-title">Edit Menu Item: {{ item.name }}</h3>
+            <span class="badge" style="background: var(--primary-soft); color: var(--primary); font-size: 0.8rem;">{{ item.category.name }}</span>
+        </div>
+        
+        <form method="POST" enctype="multipart/form-data">
+            {% csrf_token %}
+            <div class="form-grid">
+                {% for field in form %}
+                    <div class="form-group {% if field.name == 'description' or field.name == 'is_available' %}span-2{% endif %}">
+                        {% if field.name == 'is_available' %}
+                            <div class="checkbox-group" onclick="this.querySelector('input').click()">
+                                {{ field }}
+                                <label>{{ field.label }}</label>
+                            </div>
+                        {% else %}
+                            <label style="display: block; margin-bottom: 8px; font-weight: 700; color: var(--text-muted); font-size: 0.85rem;">{{ field.label }}</label>
+                            {{ field }}
+                        {% endif %}
+                        
+                        {% if field.errors %}
+                            <div style="color: #ef4444; font-size: 0.8rem; margin-top: 8px; font-weight: 600;">
+                                <i class="fas fa-exclamation-circle"></i> {{ field.errors.0 }}
+                            </div>
+                        {% endif %}
+                    </div>
+                {% endfor %}
+            </div>
+
+            {% if item.image %}
+                <div style="margin-top: 25px; padding: 20px; background: var(--bg-body); border-radius: 20px; border: 1px dashed var(--border-color);">
+                    <label style="display: block; margin-bottom: 15px; font-weight: 700; color: var(--text-muted); font-size: 0.85rem;">Current Item Image</label>
+                    <img src="{{ item.image.url }}" style="width: 200px; height: 140px; object-fit: cover; border-radius: 16px; box-shadow: var(--card-shadow);">
+                </div>
+            {% endif %}
+
+            <div style="display: flex; gap: 15px; margin-top: 40px;">
+                <button type="submit" class="btn btn-primary" style="flex: 2; justify-content: center;">Update Item</button>
+                <a href="{% url 'restaurant:menu_list' %}" class="btn btn-outline" style="flex: 1; justify-content: center;">Discard Changes</a>
+            </div>
+        </form>
+    </div>
+{% endblock %}
